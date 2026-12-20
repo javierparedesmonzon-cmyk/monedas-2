@@ -62,7 +62,22 @@
     #app-main{max-width:900px;margin:0 auto;padding:20px 12px env(safe-area-inset-bottom);display:none}
     .back-cover{float:right;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
     @media(max-width:480px){.cover-coin{width:138px;height:138px}.cover-coin span{font-size:64px}}
-  </style>
+  
+    .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;text-align:left;margin:12px 0}
+    .detail-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+    .detail-grid input,.detail-grid select{width:100%;min-width:0;color:var(--fg)}
+    #list.grid-view{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;padding:8px!important}
+    #list.grid-view .coin{border:1px solid var(--bd);border-radius:10px;display:grid;grid-template-columns:auto 48px 1fr;align-items:center;min-height:84px}
+    #list.grid-view .coin .tag{grid-column:2 / -1;justify-self:start}
+    .stat-box{min-width:0}
+    @media(max-width:520px){.tools-extra button{flex:1}}
+
+    .price-tag{font-size:12px;font-weight:750;color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent);border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);border-radius:8px;padding:4px 6px;white-space:nowrap}
+    .price-panel{display:flex;flex-direction:column;gap:4px;padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:10px;background:var(--bg);text-align:left}
+    .price-panel strong{font-size:1.5em;color:var(--ac)}
+    .price-panel small{line-height:1.4}
+    #list.grid-view .price-tag{grid-column:2/-1;justify-self:start}
+</style>
 </head>
 <body>
   <section id="cover" aria-label="Portada de la colección">
@@ -117,7 +132,7 @@
     </div>
     <div class="card" id="cp" style="display:none"></div>
     <div class="card" id="stats-panel"></div>
-    <div class="row" style="margin:8px 0"><button id="random">🎲 Moneda aleatoria</button><button id="only-fav">⭐ Ver favoritas</button><button id="clear-filters">✖ Limpiar filtros</button></div>
+    <div class="row" style="margin:8px 0"><button id="random">🎲 Moneda aleatoria</button><button id="only-fav">⭐ Ver favoritas</button><button id="clear-filters">✖ Limpiar filtros</button><button id="mark-visible">✔ Marcar visibles</button><button id="unmark-visible">↩ Desmarcar visibles</button><button id="view-grid">▦ Vista cuadrícula</button></div>
     <div class="card" id="list" style="padding:0"></div>
     <div class="card">
       <b>Herramientas</b>
@@ -767,7 +782,7 @@
     const $ = s => document.querySelector(s);
     const K = 'm2e';
     let D = { countries: {}, coins: [] };
-    let S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {} };
+    let S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {}, details: {}, goal: 100 };
     const imageQueue = [];
     const imageAttempted = new Set();
     let imageBusy = false;
@@ -799,10 +814,10 @@
           notes: parsed.notes || {},
           photos: parsed.photos || {},
           fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
-          cc: parsed.cc || {}
+          cc: parsed.cc || {}, details: parsed.details || {}, goal: Number(parsed.goal) || 100
         };
       } catch {
-        S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {} };
+        S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {}, details: {}, goal: 100 };
       }
     }
 
@@ -1002,6 +1017,48 @@
     window.toggleFav = toggleFav;
     window.coinImageError = coinImageError;
 
+
+    // Estimación orientativa de mercado (pieza suelta, sin circular/BU básica).
+    // No es tasación: el estado, la presentación y la demanda cambian el precio.
+    function estimateCoin(c) {
+      const country = c.c;
+      const name = (c.n || '').toLowerCase();
+      const year = Number(c.y) || 0;
+      const type = c.t || 'conmemorativa';
+      let low = 2.00, high = 3.00, basis = 'moneda corriente o conmemorativa común';
+      if (type === 'comun') { low=2.00; high=2.50; basis='diseño común'; }
+      else if (type === 'conjunta') { low=2.30; high=4.00; basis='emisión conjunta'; }
+      else { low=2.00; high=4.50; basis='conmemorativa habitual'; }
+
+      // Diferencias habituales por mercado emisor y tirada.
+      if (['AD'].includes(country)) { low=12; high=25; basis='Andorra, emisión de coleccionista'; }
+      if (country === 'SM') { low=17; high=32; basis='San Marino'; }
+      if (country === 'VA') { low=18; high=32; basis='Vaticano'; }
+      if (country === 'MC') { low=25; high=100; basis='Mónaco; depende mucho de la emisión'; }
+      if (country === 'MT') { low=10; high=19; basis='Malta, emisión de tirada contenida'; }
+      if (country === 'LU') { low=6; high=11; basis='Luxemburgo'; }
+      if (country === 'FI') { low=4; high=8; basis='Finlandia'; }
+      if (country === 'BE' && type !== 'comun') { low=5; high=11; basis='Bélgica'; }
+      if (country === 'HR' && year <= 2023) { low=5; high=10; basis='Croacia'; }
+      if (['ES','DE','FR','IT','PT','GR','AT','NL','IE','CY','EE','LV','LT','SK','SI'].includes(country)) {
+        if (type === 'comun') { low=2; high=2.50; }
+        else { low=2.20; high=4.50; }
+      }
+
+      // Emisiones especialmente escasas y contrastadas: rangos aproximados conocidos.
+      if (country === 'MC' && year === 2007 && /grace|kelly/.test(name)) { low=2200; high=3200; basis='Grace Kelly 2007, emisión muy rara'; }
+      else if (country === 'MC' && year === 2015) { low=1800; high=3000; basis='Fortaleza de Mónaco 2015, emisión muy rara'; }
+      else if (country === 'MC' && year === 2016) { low=400; high=950; basis='Mónaco 2016, emisión muy rara'; }
+      else if (country === 'MC' && year >= 2017 && year <= 2024) { low=180; high=550; basis='Mónaco, tirada muy limitada'; }
+      else if (country === 'VA' && year >= 2004 && year <= 2006) { low=85; high=180; basis='Vaticano, primeras emisiones'; }
+      else if (country === 'SM' && year === 2004) { low=45; high=100; basis='San Marino 2004, primera emisión'; }
+
+      if (type === 'especial' && !['MC','VA','SM','AD'].includes(country)) {
+        low *= 1.5; high *= 2; basis += ' (presentación especial posible)';
+      }
+      return { low, high, basis, label: low === high ? `${low.toFixed(2)} €` : `${low.toFixed(2)}–${high.toFixed(2)} €` };
+    }
+
     function render() {
       const A = all();
       const own = A.filter(c => S.own[c.id]).length;
@@ -1011,7 +1068,13 @@
       $('#cnt').textContent = `${own} de ${A.length} conseguidas`;
       $('#miss').textContent = `Te faltan ${A.length - own} (${(100 - p).toFixed(1)}%)`;
       const favCount = A.filter(c => S.fav[c.id]).length;
-      $('#stats-panel').innerHTML = `<b>Resumen de tu colección</b><div class="stat-grid"><div class="stat-box"><strong>${A.length}</strong><small>Monedas catalogadas</small></div><div class="stat-box"><strong>${own}</strong><small>Conseguidas</small></div><div class="stat-box"><strong>${A.length-own}</strong><small>Pendientes</small></div><div class="stat-box"><strong>${favCount}</strong><small>Favoritas</small></div></div>`;
+      const countriesOwned = Object.keys(D.countries).filter(k => A.some(c=>c.c===k) && A.filter(c=>c.c===k).every(c=>S.own[c.id])).length;
+      const spent = A.reduce((sum,c)=>sum + (S.own[c.id] ? (Number(S.details[c.id]?.paid)||0) : 0),0);
+      const target = Math.max(1, Number(S.goal)||100);
+      const milestones = [10,25,50,100].filter(n=>own>=n);
+      $('#stats-panel').innerHTML = `<b>Resumen de tu colección</b><div class="stat-grid"><div class="stat-box"><strong>${A.length}</strong><small>Monedas catalogadas</small></div><div class="stat-box"><strong>${own}</strong><small>Conseguidas</small></div><div class="stat-box"><strong>${A.length-own}</strong><small>Pendientes</small></div><div class="stat-box"><strong>${favCount}</strong><small>Favoritas</small></div><div class="stat-box"><strong>${countriesOwned}</strong><small>Países completados</small></div><div class="stat-box"><strong>${spent.toFixed(2)} €</strong><small>Gasto registrado</small></div></div>
+      <div class="tools-extra" style="align-items:center;margin-top:12px"><label>Objetivo de monedas <input id="collection-goal" type="number" min="1" max="99999" value="${target}" style="width:90px"></label><span class="tag">${own>=target?'🎉 Objetivo alcanzado':Math.max(0,target-own)+' para tu objetivo'}</span><span class="tag">🏅 Logros: ${milestones.map(n=>n+'+').join(', ')||'Aún ninguno'}</span></div>`;
+      $('#collection-goal').onchange = e => { S.goal=Math.max(1,Math.min(99999,Number(e.target.value)||100)); sv(); render(); };
 
       $('#tabs').innerHTML = [['all', 'Todas'], ['stats', 'Por país']]
         .map(([k, n]) => `<button class="${view == k ? 'on' : ''}" onclick="view='${k}';render()">${n}</button>`)
@@ -1056,6 +1119,7 @@
         `<input type="checkbox" ${S.own[c.id] ? 'checked' : ''} onclick="event.stopPropagation()" onchange="tg('${c.id}')">` +
         `${im(c, 44)}` +
         `<b class="coin-name">${c.n}<br><small>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}</small></b>` +
+        `<span class="price-tag" title="Estimación orientativa: ${estimateCoin(c).basis}">${estimateCoin(c).label}</span>` +
         `<button class="fav-btn" title="${S.fav[c.id] ? 'Quitar de favoritas' : 'Añadir a favoritas'}" onclick="event.stopPropagation();toggleFav('${c.id}')">${S.fav[c.id] ? '★' : '☆'}</button>` +
         `${!S.seen.includes(c.id) ? '<span class="tag new">NUEVA</span>' : ''}` +
         `<span class="tag">${{ comun: 'estándar', conjunta: 'conjunta', conmemorativa: 'conmemorativa' }[c.t] || 'especial'}</span></div>`
@@ -1103,7 +1167,7 @@
       if (!c) return;
       const d = $('#dlg');
       const g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('2 euros ' + (D.countries[c.c] || '') + ' ' + (c.y || '') + ' ' + c.n + ' coincard');
-      d.innerHTML = `<div style="text-align:center">${im(c, 160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}<br><small>${{ comun: 'Diseño estándar', conjunta: 'Conmemorativa conjunta', conmemorativa: 'Conmemorativa nacional' }[c.t] || 'Especial / Coincards'}</small></p>${(S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]) ? `<p class="photo-note"><a href="${S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]}" target="_blank" rel="noopener">Ver archivo, autor y licencia en Wikimedia Commons</a></p>` : ''}<label><input type="checkbox" ${S.own[id] ? 'checked' : ''} onchange="tg('${id}');op('${id}')"> Conseguida</label> <button onclick="toggleFav('${id}');op('${id}')">${S.fav[id] ? '★ Quitar favorita' : '☆ Marcar favorita'}</button><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id] || ''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><button onclick="searchCoinImage('${id}',true)">🌐 Buscar foto</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;
+      d.innerHTML = `<div style="text-align:center">${im(c, 160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}<br><small>${{ comun: 'Diseño estándar', conjunta: 'Conmemorativa conjunta', conmemorativa: 'Conmemorativa nacional' }[c.t] || 'Especial / Coincards'}</small></p><div class="price-panel"><span>Precio aproximado</span><strong>${estimateCoin(c).label}</strong><small>${estimateCoin(c).basis}. Referencia orientativa para ejemplar suelto en buen estado o sin circular; no es una tasación.</small></div>${(S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]) ? `<p class="photo-note"><a href="${S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]}" target="_blank" rel="noopener">Ver archivo, autor y licencia en Wikimedia Commons</a></p>` : ''}<label><input type="checkbox" ${S.own[id] ? 'checked' : ''} onchange="tg('${id}');op('${id}')"> Conseguida</label> <button onclick="toggleFav('${id}');op('${id}')">${S.fav[id] ? '★ Quitar favorita' : '☆ Marcar favorita'}</button><div class="detail-grid"><label>Estado <select id="coin-condition"><option value="">Sin indicar</option>${['Sin circular','Excelente','Muy buen estado','Buen estado','Usada','Proof'].map(v=>`<option ${S.details[id]?.condition===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Fecha de adquisición <input id="coin-date" type="date" value="${S.details[id]?.date||''}"></label><label>Precio pagado (€) <input id="coin-paid" type="number" min="0" step="0.01" value="${S.details[id]?.paid??''}" placeholder="0,00"></label></div><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id] || ''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><button onclick="searchCoinImage('${id}',true)">🌐 Buscar foto</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;
       d.showModal();
     }
 
@@ -1111,6 +1175,11 @@
       const t = $('#nt');
       if (t && cid) {
         S.notes[cid] = t.value;
+        S.details[cid] = {
+          condition: $('#coin-condition')?.value || '',
+          date: $('#coin-date')?.value || '',
+          paid: $('#coin-paid')?.value || ''
+        };
         sv();
       }
     };
@@ -1136,6 +1205,13 @@
     $('#random').onclick = () => { const a = all(); if (!a.length) return; op(a[Math.floor(Math.random()*a.length)].id); };
     $('#only-fav').onclick = () => { $('#fs').value = 'fav'; render(); };
     $('#clear-filters').onclick = () => { $('#q').value=''; $('#fc').value=''; $('#ft').value=''; $('#fs').value=''; $('#sort').value='year-desc'; render(); };
+    function visibleCoinIds() {
+      const q=$('#q').value.toLowerCase().trim(), fc=$('#fc').value, ft=$('#ft').value, fs=$('#fs').value;
+      return all().filter(c => (!fc||c.c===fc)&&(!ft||c.t===ft)&&(!fs||({own:!!S.own[c.id],miss:!S.own[c.id],new:!S.seen.includes(c.id),fav:!!S.fav[c.id]}[fs]))&&(!q||(c.n+' '+(D.countries[c.c]||'')+' '+c.y+' '+c.t).toLowerCase().includes(q))).map(c=>c.id);
+    }
+    $('#mark-visible').onclick = () => { visibleCoinIds().forEach(id=>S.own[id]=true); sv(); render(); notify('Monedas visibles marcadas como conseguidas'); };
+    $('#unmark-visible').onclick = () => { visibleCoinIds().forEach(id=>delete S.own[id]); sv(); render(); notify('Monedas visibles devueltas a pendientes'); };
+    $('#view-grid').onclick = () => { $('#list').classList.toggle('grid-view'); $('#view-grid').textContent=$('#list').classList.contains('grid-view')?'☰ Vista lista':'▦ Vista cuadrícula'; };
 
     $('#add').onclick = () => {
       const n = prompt('Nombre de la moneda');
@@ -1180,6 +1256,7 @@
         Año: c.y,
         Tipo: c.t,
         Moneda: c.n,
+        "Precio orientativo": estimateCoin(c).label,
         Conseguida: S.own[c.id] ? 'Sí' : 'No'
       }));
       const w = XLSX.utils.book_new();
@@ -1200,7 +1277,7 @@
           notes: parsed.notes || {},
           photos: parsed.photos || {},
           fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
-          cc: parsed.cc || {}
+          cc: parsed.cc || {}, details: parsed.details || {}, goal: Number(parsed.goal) || 100
         };
         sv();
         render();
