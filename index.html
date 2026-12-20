@@ -28,7 +28,8 @@
     input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
     input[type=search]{flex:1;min-width:150px}
     button{cursor:pointer}
-    .coin{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--bd)}
+    .coin{display:flex;align-items:center;gap:14px;padding:12px 14px;border-bottom:1px solid var(--bd);min-height:112px}
+    .coin img[data-coin-image]{display:block!important;width:88px!important;height:88px!important;min-width:88px!important;min-height:88px!important;object-fit:contain!important;background:#fff;border:3px solid #d6b65c;border-radius:50%;padding:2px;box-shadow:0 2px 8px #0002;flex:0 0 88px}
     .coin.own{background:color-mix(in srgb,var(--ok) 12%,transparent)}
     .coin input{width:22px;height:22px}
     .coin .coin-name{flex:1;min-width:0}
@@ -70,7 +71,7 @@
     .detail-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
     .detail-grid input,.detail-grid select{width:100%;min-width:0;color:var(--fg)}
     #list.grid-view{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;padding:8px!important}
-    #list.grid-view .coin{border:1px solid var(--bd);border-radius:10px;display:grid;grid-template-columns:auto 48px 1fr;align-items:center;min-height:84px}
+    #list.grid-view .coin{border:1px solid var(--bd);border-radius:10px;display:grid;grid-template-columns:auto 92px 1fr;align-items:center;min-height:124px}
     #list.grid-view .coin .tag{grid-column:2 / -1;justify-self:start}
     .stat-box{min-width:0}
     @media(max-width:520px){.tools-extra button{flex:1}}
@@ -80,6 +81,86 @@
     .price-panel strong{font-size:1.5em;color:var(--ac)}
     .price-panel small{line-height:1.4}
     #list.grid-view .price-tag{grid-column:2/-1;justify-self:start}
+
+
+  /* Adaptación móvil: iPhone y pantallas estrechas */
+  html{width:100%;min-width:0;overflow-x:hidden;-webkit-text-size-adjust:100%;}
+  body{width:100%;min-width:0;overflow-x:hidden;}
+  img,svg,video{max-width:100%;}
+  button,input,select,textarea{max-width:100%;min-width:0;}
+  button{min-height:42px;touch-action:manipulation;}
+  #app-main{width:min(100%,900px);min-width:0;}
+  #app-main h1{clear:both;overflow-wrap:anywhere;}
+  .row>*{min-width:0;}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+  .tabs button{flex:0 0 auto;white-space:nowrap;}
+  .coin .coin-name,.coin b{min-width:0;overflow-wrap:anywhere;}
+  dialog{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;}
+  #extra-dlg{width:min(92vw,440px);max-width:440px;padding:18px;}
+  #extra-dlg .row{gap:8px;}
+  #extra-dlg .row button{flex:1 1 120px;}
+  .toast{bottom:calc(14px + env(safe-area-inset-bottom));}
+
+  @media (max-width:600px){
+    body{padding:0;}
+    #cover{min-height:100svh;min-height:100dvh;padding:24px 16px calc(24px + env(safe-area-inset-bottom));}
+    .cover-inner{padding:20px 4px;width:100%;}
+    .cover-coin{margin:20px auto 22px;}
+    #cover .cover-sub{font-size:15px;line-height:1.5;margin:14px auto 22px;}
+    .cover-cta{max-width:100%;padding:14px 20px;}
+    #app-main{padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));}
+    #app-main>h1{font-size:clamp(23px,6vw,30px);margin:12px 0;}
+    .back-cover{float:none;display:block;margin:0 0 10px auto;}
+    .card{padding:12px;border-radius:12px;margin:9px 0;}
+    #app-main>.card:first-of-type .row{align-items:center;gap:12px;}
+    #app-main>.card:first-of-type .row>div{min-width:0!important;}
+    .big{font-size:1.8em;}
+    #app-main>.row:not(.tabs){display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin:10px 0!important;}
+    #app-main>.row:not(.tabs)>input[type=search],
+    #app-main>.row:not(.tabs)>select{width:100%;min-height:44px;}
+    #app-main>.row:not(.tabs)>input[type=search]{grid-column:1;}
+    #app-main>.row:not(.tabs)>button{width:100%;min-height:44px;white-space:normal;line-height:1.25;}
+    #app-main>.row:not(.tabs):has(#random){grid-template-columns:repeat(2,minmax(0,1fr));}
+    #app-main>.row:not(.tabs):has(#random) button{font-size:13px;padding:9px 7px;}
+    #app-main>.row:not(.tabs):has(#random) #clear-filters,
+    #app-main>.row:not(.tabs):has(#random) #mark-visible,
+    #app-main>.row:not(.tabs):has(#random) #unmark-visible{grid-column:span 2;}
+    .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .stat-box{padding:9px;overflow-wrap:anywhere;}
+    .stat-box strong{font-size:1.2em;}
+    #list{overflow:hidden;}
+    #list .coin{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:9px;padding:11px 9px;min-height:0;align-items:center;}
+    #list .coin img[data-coin-image]{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;flex:0 0 60px;border-width:2px;}
+    #list .coin .coin-name,#list .coin b{grid-column:2;grid-row:1;align-self:center;font-size:14px;line-height:1.3;}
+    #list .coin input{grid-column:3;grid-row:1;width:22px;height:22px;margin:0;}
+    #list .coin .fav-btn{grid-column:3;grid-row:2;justify-self:center;}
+    #list .coin .tag,#list .coin .price-tag{grid-column:2 / 4;justify-self:start;white-space:normal;max-width:100%;}
+    #list.grid-view{display:block!important;padding:0!important;}
+    #list.grid-view .coin{display:grid;grid-template-columns:64px minmax(0,1fr) auto;min-height:0;border:0;border-bottom:1px solid var(--bd);border-radius:0;}
+    #list.grid-view .coin .tag,#list.grid-view .price-tag{grid-column:2 / 4;}
+    #app-main .card:has(>#list){padding:0;}
+    #app-main .card:has(>#list) #list{border:0;}
+    #app-main .card:has(>b) .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+    #app-main .card:has(>b) .row button{width:100%;font-size:13px;padding:9px 6px;white-space:normal;}
+    .tools-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+    .tools-extra button{width:100%;min-height:44px;font-size:13px;padding:8px 6px;white-space:normal;}
+    .detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .detail-grid label{min-width:0;}
+    .detail-grid input,.detail-grid select{font-size:16px;min-height:42px;}
+    dialog{width:calc(100vw - 28px);max-width:440px;padding:16px;margin:auto;}
+    dialog .row{display:grid;grid-template-columns:1fr;}
+    dialog .row button{width:100%;}
+    .price-panel{min-width:0;}
+  }
+  @media(max-width:360px){
+    #app-main{padding-left:9px;padding-right:9px;}
+    #list .coin{grid-template-columns:54px minmax(0,1fr) auto;gap:7px;padding:9px 7px;}
+    #list .coin img[data-coin-image]{width:50px!important;height:50px!important;min-width:50px!important;min-height:50px!important;flex-basis:50px;}
+    #app-main>.row:not(.tabs):has(#random){grid-template-columns:1fr;}
+    #app-main>.row:not(.tabs):has(#random) button{grid-column:1!important;}
+    .stat-grid{grid-template-columns:1fr 1fr;}
+  }
+
 </style>
 </head>
 <body>
@@ -816,7 +897,7 @@
           seen: Array.isArray(parsed.seen) ? parsed.seen : [],
           notes: parsed.notes || {},
           photos: parsed.photos || {},
-          fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
+          fav: parsed.fav || {}, imgCache: parsed.imgCache || {}, imgV: parsed.imgV || 0,
           cc: parsed.cc || {}, details: parsed.details || {}, goal: Number(parsed.goal) || 100
         };
       } catch {
@@ -884,26 +965,53 @@
       return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="flex:none"><circle cx="50" cy="50" r="46" fill="${ring}"/><circle cx="50" cy="50" r="32" fill="${center}"/><text x="50" y="44" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a" font-family="sans-serif">${c || '2€'}</text><text x="50" y="66" font-size="15" font-weight="700" text-anchor="middle" fill="#334155" font-family="sans-serif">${y || 'STD'}</text></svg>`;
     };
 
+    // Fotografía real de respaldo: cara común de una moneda de 2 € (Wikimedia Commons).
+    // Se muestra inmediatamente mientras se busca la cara nacional específica.
+    const DEFAULT_COIN_PHOTO = 'https://commons.wikimedia.org/wiki/Special:FilePath/2_euro.jpg?width=500';
+    const SECONDARY_COIN_PHOTO = 'https://commons.wikimedia.org/wiki/Special:FilePath/2_Euro_common_face_(Old_Design)_(5133941308).jpg?width=500';
     const im = (c, s) => {
       const cached = S.imgCache[c.id];
-      const src = S.photos[c.id] || (cached && cached.url) || (CURATED_IMAGE_FILES[c.id] ? c.img : '');
-      // Si no hay una foto comprobada, mostrar siempre la moneda de respaldo:
-      // nunca dejar el icono roto de una URL de archivo que no exista.
-      if (src) return `<img data-coin-image="${c.id}" src="${src}" width="${s}" height="${s}" alt="${c.n}" loading="lazy" referrerpolicy="no-referrer" style="border-radius:50%;object-fit:cover;flex:none;background:#e2e8f0" onerror="coinImageError(this,'${c.id}',${s})">`;
-      if (!imageAttempted.has(c.id)) {
+      const personal = S.photos[c.id];
+      // Solo consideramos curadas las imágenes con una referencia individual verificada.
+      // c.img se rellena con nombres supuestos para el catálogo y NO debe bloquear la búsqueda.
+      const curated = CURATED_IMAGE_FILES[c.id] ? c.img : '';
+      const standard = c.t === 'comun' && STD_FILES[c.c] ? fp(STD_FILES[c.c], 480) : '';
+      const specific = personal || (cached && cached.url) || curated || standard;
+      // En lugar del SVG vacío, siempre se ve una fotografía real de una moneda de 2 €.
+      // La búsqueda individual sigue ejecutándose en segundo plano para sustituirla.
+      if (!specific && !imageAttempted.has(c.id)) {
         imageAttempted.add(c.id);
         imageQueue.push({ id:c.id, img:null, size:s });
         setTimeout(processImageQueue, 0);
       }
-      return coinSvg(s, c.c, c.y, c.t);
+      const src = specific || DEFAULT_COIN_PHOTO;
+      const fallbackNote = specific ? '' : ' · fotografía genérica de la cara común, pendiente de encontrar la cara nacional';
+      return `<img data-coin-image="${c.id}" src="${src}" width="${s}" height="${s}" alt="${c.n}${fallbackNote}" title="${specific ? c.n : 'Imagen genérica de una moneda de 2 €; se intentará localizar la fotografía específica'}" loading="lazy" referrerpolicy="no-referrer" style="border-radius:50%;object-fit:contain;flex:none;background:#fff;border:3px solid #d6b65c;padding:2px" onerror="coinImageError(this,'${c.id}',${s})">`;
     };
 
     // Búsqueda secuencial de fotografías de la moneda en Wikimedia Commons.
     // La búsqueda usa país, año y nombre; si no hay coincidencia clara se conserva el diseño de respaldo.
+    function coinFallbackData(id, size) {
+      const c = all().find(x => x.id === id) || {c:'2€', y:'', t:'conmemorativa'};
+      // Respaldo vectorial integrado en el propio HTML: siempre se ve incluso sin Internet.
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(coinSvg(size, c.c, c.y, c.t));
+    }
+
     function coinImageError(img, id, size) {
+      const stage = Number(img.dataset.fallbackStage || 0);
+      if (stage === 0) {
+        img.dataset.fallbackStage = '1';
+        img.onerror = function () { coinImageError(this, id, size); };
+        img.src = SECONDARY_COIN_PHOTO;
+        return;
+      }
+      // No ocultar el hueco ni mostrar el texto alternativo: dibujar una ficha
+      // identificada por país/año, embebida en el archivo y sin depender de servidores.
+      img.dataset.fallbackStage = '2';
       img.onerror = null;
-      const c = all().find(x => x.id === id);
-      if (c) img.outerHTML = coinSvg(size, c.c, c.y, c.t);
+      img.alt = 'Ilustración de respaldo: ' + id;
+      img.title = 'Ilustración de respaldo. Pulsa «Buscar foto» para intentar localizar la fotografía real.';
+      img.src = coinFallbackData(id, size);
       if (!imageAttempted.has(id)) {
         imageAttempted.add(id);
         imageQueue.push({ id, img:null, size });
@@ -915,14 +1023,14 @@
       if (imageBusy || !imageQueue.length) return;
       imageBusy = true;
       const job = imageQueue.shift();
-      try { await searchCoinImage(job.id, false, null, true); }
-      finally { imageBusy = false; if (imageQueue.length) setTimeout(processImageQueue, 350); }
+      try { const ok = await searchCoinImage(job.id, false, null, true); if (ok) render(); }
+      finally { imageBusy = false; if (imageQueue.length) setTimeout(processImageQueue, 700); }
     }
 
     async function searchCoinImage(id, announce = false, target = null, silent = false) {
       const c = all().find(x => x.id === id);
-      if (!c) return;
-      if (S.imgCache[id]?.url) return;
+      if (!c) return false;
+      if (S.imgCache[id]?.url) return true;
       const country = D.countries[c.c] || c.c;
       const year = c.y ? String(c.y) : '';
       // Wikimedia's file search works better with short queries than a long
@@ -969,8 +1077,8 @@
         else if (!silent) render();
         if (announce) notify('Imagen encontrada en Wikimedia Commons');
       } catch (e) {
-        // El SVG permanece visible; no se sustituye por un icono de imagen rota.
-        if (announce) notify('No se encontró una fotografía para esta moneda');
+        // Se conserva la fotografía común real y se deja constancia del fallo de la búsqueda.
+        if (announce) notify('No se encontró una fotografía específica; se muestra la cara común de 2 €');
       }
     }
 
@@ -1120,7 +1228,7 @@
       $('#list').innerHTML = L.map(c =>
         `<div class="coin ${S.own[c.id] ? 'own' : ''}" onclick="op('${c.id}')">` +
         `<input type="checkbox" ${S.own[c.id] ? 'checked' : ''} onclick="event.stopPropagation()" onchange="tg('${c.id}')">` +
-        `${im(c, 44)}` +
+        `${im(c, 88)}` +
         `<b class="coin-name">${c.n}<br><small>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}</small></b>` +
         `<span class="price-tag" title="Estimación orientativa: ${estimateCoin(c).basis}">${estimateCoin(c).label}</span>` +
         `<button class="fav-btn" title="${S.fav[c.id] ? 'Quitar de favoritas' : 'Añadir a favoritas'}" onclick="event.stopPropagation();toggleFav('${c.id}')">${S.fav[c.id] ? '★' : '☆'}</button>` +
@@ -1129,7 +1237,7 @@
       ).join('') || '<div class="coin">Sin resultados</div>';
       // Busca automáticamente fotografías de las monedas visibles que aún no tienen imagen.
       for (const c of L) {
-        if (!S.photos[c.id] && !S.imgCache[c.id]?.url && !c.img && !imageAttempted.has(c.id)
+        if (!S.photos[c.id] && !S.imgCache[c.id]?.url && !CURATED_IMAGE_FILES[c.id] && !(c.t === 'comun' && STD_FILES[c.c]) && !imageAttempted.has(c.id)
             && !imageQueue.some(job => job.id === c.id)) {
           imageQueue.push({ id: c.id, img: null, size: 44 });
         }
@@ -1170,7 +1278,7 @@
       if (!c) return;
       const d = $('#dlg');
       const g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('2 euros ' + (D.countries[c.c] || '') + ' ' + (c.y || '') + ' ' + c.n + ' coincard');
-      d.innerHTML = `<div style="text-align:center">${im(c, 160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}<br><small>${{ comun: 'Diseño estándar', conjunta: 'Conmemorativa conjunta', conmemorativa: 'Conmemorativa nacional' }[c.t] || 'Especial / Coincards'}</small></p><div class="price-panel"><span>Precio aproximado</span><strong>${estimateCoin(c).label}</strong><small>${estimateCoin(c).basis}. Referencia orientativa para ejemplar suelto en buen estado o sin circular; no es una tasación.</small></div>${(S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]) ? `<p class="photo-note"><a href="${S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]}" target="_blank" rel="noopener">Ver archivo, autor y licencia en Wikimedia Commons</a></p>` : ''}<label><input type="checkbox" ${S.own[id] ? 'checked' : ''} onchange="tg('${id}');op('${id}')"> Conseguida</label> <button onclick="toggleFav('${id}');op('${id}')">${S.fav[id] ? '★ Quitar favorita' : '☆ Marcar favorita'}</button><div class="detail-grid"><label>Estado <select id="coin-condition"><option value="">Sin indicar</option>${['Sin circular','Excelente','Muy buen estado','Buen estado','Usada','Proof'].map(v=>`<option ${S.details[id]?.condition===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Fecha de adquisición <input id="coin-date" type="date" value="${S.details[id]?.date||''}"></label><label>Precio pagado (€) <input id="coin-paid" type="number" min="0" step="0.01" value="${S.details[id]?.paid??''}" placeholder="0,00"></label></div><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id] || ''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><button onclick="searchCoinImage('${id}',true)">🌐 Buscar foto</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;
+      d.innerHTML = `<div style="text-align:center">${im(c, 160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}<br><small>${{ comun: 'Diseño estándar', conjunta: 'Conmemorativa conjunta', conmemorativa: 'Conmemorativa nacional' }[c.t] || 'Especial / Coincards'}</small></p><div class="price-panel"><span>Precio aproximado</span><strong>${estimateCoin(c).label}</strong><small>${estimateCoin(c).basis}. Referencia orientativa para ejemplar suelto en buen estado o sin circular; no es una tasación.</small></div>${S.imgCache[id]?.fallback ? '<p class="photo-note">Imagen de respaldo compartida: no se encontró una fotografía individual para esta moneda.</p>' : ''}${(S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]) ? `<p class="photo-note"><a href="${S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]}" target="_blank" rel="noopener">Ver archivo, autor y licencia en Wikimedia Commons</a></p>` : ''}<label><input type="checkbox" ${S.own[id] ? 'checked' : ''} onchange="tg('${id}');op('${id}')"> Conseguida</label> <button onclick="toggleFav('${id}');op('${id}')">${S.fav[id] ? '★ Quitar favorita' : '☆ Marcar favorita'}</button><div class="detail-grid"><label>Estado <select id="coin-condition"><option value="">Sin indicar</option>${['Sin circular','Excelente','Muy buen estado','Buen estado','Usada','Proof'].map(v=>`<option ${S.details[id]?.condition===v?'selected':''}>${v}</option>`).join('')}</select></label><label>Fecha de adquisición <input id="coin-date" type="date" value="${S.details[id]?.date||''}"></label><label>Precio pagado (€) <input id="coin-paid" type="number" min="0" step="0.01" value="${S.details[id]?.paid??''}" placeholder="0,00"></label></div><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id] || ''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><button onclick="searchCoinImage('${id}',true)">🌐 Buscar foto</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;
       d.showModal();
     }
 
@@ -1279,7 +1387,7 @@
           seen: Array.isArray(parsed.seen) ? parsed.seen : [],
           notes: parsed.notes || {},
           photos: parsed.photos || {},
-          fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
+          fav: parsed.fav || {}, imgCache: parsed.imgCache || {}, imgV: parsed.imgV || 0,
           cc: parsed.cc || {}, details: parsed.details || {}, goal: Number(parsed.goal) || 100
         };
         sv();
@@ -1328,7 +1436,7 @@
     load();
   </script>
 <script>
-/* extras.js — instalación en móvil, registro con aviso por correo y búsqueda de fotos más estricta */
+/* extras.js — instalación en móvil, registro con aviso por correo y búsqueda de fotos por país/año */
 const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3forms.com → te la envían a javierparedesmonzon@gmail.com
 const ADMIN_EMAIL = 'javierparedesmonzon@gmail.com';
 const EMAILJS = {service:'service_suqfoj7', template:'template_ezzu3a9', key:'iKQi2mkO1D5Aqg72K'};
@@ -1336,37 +1444,112 @@ const EMAILJS = {service:'service_suqfoj7', template:'template_ezzu3a9', key:'iK
   const ENG = {AT:'Austria',BE:'Belgium',BG:'Bulgaria',HR:'Croatia',CY:'Cyprus',EE:'Estonia',FI:'Finland',FR:'France',DE:'Germany',GR:'Greece',IE:'Ireland',IT:'Italy',LV:'Latvia',LT:'Lithuania',LU:'Luxembourg',MT:'Malta',NL:'Netherlands',PT:'Portugal',SK:'Slovakia',SI:'Slovenia',ES:'Spain',AD:'Andorra',MC:'Monaco',SM:'San Marino',VA:'Vatican'};
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  // 1) Fotos: se borra la caché antigua (tenía fotos equivocadas) y la búsqueda pasa a ser estricta
-  try { if (S.imgV !== 2) { S.imgCache = {}; S.imgV = 2; sv(); } } catch (e) {}
+  // 1) Búsqueda de imágenes corregida. La versión anterior no buscaba al mostrar
+  // la lista porque cada moneda tenía una URL genérica c.img, y además no refrescaba
+  // la pantalla cuando una búsqueda automática encontraba una fotografía.
+  try { if (S.imgV !== 5) { S.imgCache = {}; S.imgV = 5; sv(); } } catch (e) {}
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   searchCoinImage = async function (id, announce, target, silent) {
     const c = all().find(x => x.id === id);
-    if (!c || S.imgCache[id]?.url || !c.y) return;
-    const country = ENG[c.c] || '', sameYear = all().filter(x => x.c === c.c && x.y === c.y).length > 1;
-    const words = norm(c.n).split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+    if (!c || S.photos[id] || S.imgCache[id]?.url) return false;
+    const country = ENG[c.c] || D.countries[c.c] || c.c;
+    const year = c.y ? String(c.y) : '';
+    const norm = v => (v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const queries = year
+      ? [`"2 euro" ${country} ${year}`, `2 euro coin ${c.c} ${year}`, `${c.n} 2 euro coin`, `2 euro commemorative ${country} ${year}`]
+      : [`2 euro coin ${country}`, `2 euro ${c.c} coin`, `${country} 2 euro national side`];
     try {
-      const p = new URLSearchParams({action:'query',generator:'search',gsrsearch:`2 euro ${country} ${c.y} ${c.n}`,gsrnamespace:'6',gsrlimit:'20',prop:'imageinfo',iiprop:'url',iiurlwidth:'320',format:'json',origin:'*'});
-      const r = await fetch('https://commons.wikimedia.org/w/api.php?' + p);
-      const pages = Object.values((await r.json()).query?.pages || {});
-      const ok = pages.filter(pg => {
-        const t = norm(pg.title);
-        if (!/\b2[ _-]?(euro|eur)\b|2 ?€/.test(t) || !t.includes(String(c.y)) || /flag|banknote|stamp|logo|map|medal|token|coin set|fake/.test(t)) return false;
-        if (!(t.includes(norm(country)) || t.includes(norm(D.countries[c.c])) || new RegExp('\\b' + c.c.toLowerCase() + '\\b').test(t))) return false;
-        return !sameYear || words.some(w => t.includes(w));   // si hay 2 monedas ese año, el título debe coincidir con el nombre
+      const pagesByTitle = new Map();
+      for (const q of queries) {
+        const params = new URLSearchParams({
+          action:'query', list:'search', srsearch:q, srnamespace:'6', srlimit:'15',
+          srwhat:'text', format:'json', origin:'*'
+        });
+        const res = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString(), {mode:'cors', credentials:'omit'});
+        if (!res.ok) throw new Error('Wikimedia HTTP ' + res.status);
+        const data = await res.json();
+        for (const item of (data.query?.search || [])) pagesByTitle.set(item.title, item);
+        if (pagesByTitle.size >= 25) break;
+        await pause(180);
+      }
+      const titles = [...pagesByTitle.keys()].slice(0, 40);
+      if (!titles.length) throw new Error('Wikimedia no devolvió resultados');
+      const infoParams = new URLSearchParams({
+        action:'query', titles:titles.join('|'), prop:'imageinfo', iiprop:'url',
+        iiurlwidth:'360', format:'json', origin:'*'
       });
-      const best = ok.find(pg => pg.imageinfo?.[0]?.thumburl);
-      if (!best) throw 0;
-      const i = best.imageinfo[0];
-      S.imgCache[id] = {url: i.thumburl, title: best.title, page: i.descriptionurl || ''};
-      sv(); if (target) target.src = i.thumburl; else if (!silent) render();
-      if (announce) notify('Imagen encontrada en Wikimedia Commons');
-    } catch (e) { if (announce) notify('No hay una foto fiable para esta moneda; se mantiene el dibujo'); }
+      const infoRes = await fetch('https://commons.wikimedia.org/w/api.php?' + infoParams.toString(), {mode:'cors', credentials:'omit'});
+      if (!infoRes.ok) throw new Error('Wikimedia imageinfo HTTP ' + infoRes.status);
+      const infoData = await infoRes.json();
+      const candidates = Object.values(infoData.query?.pages || {}).map(pg => {
+        const t = norm(pg.title || '');
+        let score = 0;
+        const hasEuro = /2[ _-]?(euro|eur)|2 ?€/.test(t);
+        const hasYear = !!year && t.includes(year);
+        const hasCountry = t.includes(norm(country)) || new RegExp('(^|[^a-z])' + c.c.toLowerCase() + '([^a-z]|$)').test(t);
+        const nameWords = norm(c.n).split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+        const nameMatches = nameWords.filter(w => t.includes(w)).length;
+        if (hasEuro) score += 9;
+        if (hasYear) score += 8;
+        if (hasCountry) score += 8;
+        if (nameMatches) score += Math.min(6, nameMatches * 2);
+        if (/coin|moneda|munze|piece|pi[eè]ce/.test(t)) score += 2;
+        if (/flag|banknote|stamp|logo|map|medal|token|coin set|fake|roll|mint set|commemorative set/.test(t)) score -= 15;
+        const ii = pg.imageinfo?.[0];
+        // No se acepta una moneda de otro país/año solo porque también sea de 2 euros.
+        const reliableMatch = hasEuro && (year ? hasYear && (hasCountry || nameMatches >= 1) : hasCountry);
+        return {pg, ii, score, reliableMatch};
+      }).filter(x => x.reliableMatch && x.ii?.thumburl && /^https?:/.test(x.ii.thumburl))
+        .sort((a,b) => b.score-a.score);
+      const best = candidates[0];
+      if (!best) throw new Error('No hay una coincidencia fiable de país y año');
+      const ii = best.ii;
+      S.imgCache[id] = {url:ii.thumburl, title:best.pg.title, page:ii.descriptionurl || ''};
+      sv();
+      if (target) { target.onerror = null; target.src = ii.thumburl; }
+      else if (!silent) render();
+      if (announce) notify('Fotografía encontrada');
+      return true;
+    } catch (err) {
+      if (announce) notify('No se pudo encontrar una foto: comprueba la conexión a Internet');
+      return false;
+    }
   };
-  completeAllCoinPhotos = async function () {};            // ya no se lanza sola al entrar
+
+  // Búsqueda de todo el catálogo, secuencial para no saturar Wikimedia.
+  let bulkFallbackRunning = false;
   const manualBulk = async () => {
-    const list = all().filter(c => !S.photos[c.id] && !S.imgCache[c.id]?.url), st = $('#photo-progress'); let n = 0;
-    for (const c of list) { await searchCoinImage(c.id, false, null, true); st.textContent = `Buscando fotos: ${++n}/${list.length}`; await new Promise(r => setTimeout(r, 400)); }
-    st.textContent = 'Búsqueda terminada. Las monedas sin foto fiable conservan su dibujo.'; render();
+    if (bulkFallbackRunning) return;
+    bulkFallbackRunning = true;
+    const coins = all().filter(c => !S.photos[c.id] && !S.imgCache[c.id]?.url && !CURATED_IMAGE_FILES[c.id]);
+    const st = $('#photo-progress');
+    const total = coins.length; let done = 0, found = 0;
+    st.textContent = `Buscando fotografías: 0/${total}…`;
+    try {
+      for (const c of coins) {
+        if (await searchCoinImage(c.id, false, null, true)) found++;
+        done++;
+        if (done % 3 === 0 || done === total) {
+          st.textContent = `Buscando fotografías: ${done}/${total} · ${found} encontradas.`;
+          sv();
+        }
+        await pause(250);
+      }
+      const counts = new Map();
+      for (const entry of Object.values(S.imgCache)) if (entry?.url) {
+        const v = counts.get(entry.url) || {count:0, entry}; v.count++; counts.set(entry.url, v);
+      }
+      const fallback = [...counts.values()].sort((a,b) => b.count-a.count)[0]?.entry;
+      let assigned = 0;
+      if (fallback) for (const c of all()) if (!S.photos[c.id] && !S.imgCache[c.id]?.url && !CURATED_IMAGE_FILES[c.id]) {
+        S.imgCache[c.id] = {...fallback, fallback:true}; assigned++;
+      }
+      sv();
+      st.textContent = `Terminado: ${found} fotos encontradas de ${total} monedas consultadas. ${assigned} monedas reciben la foto más repetida como respaldo.`;
+      render();
+    } finally { bulkFallbackRunning = false; }
   };
+  completeAllCoinPhotos = manualBulk;
   $('#all-photos').onclick = manualBulk;
 
   // 2) Instalar en el móvil
