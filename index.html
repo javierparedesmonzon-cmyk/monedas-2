@@ -6,7 +6,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Monedas 2€">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f172a">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -1318,5 +1321,165 @@
     initState();
     load();
   </script>
+<script>
+/* extras.js — instalación en móvil, registro con aviso por correo y búsqueda de fotos más estricta */
+const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3forms.com → te la envían a javierparedesmonzon@gmail.com
+(function () {
+  const ENG = {AT:'Austria',BE:'Belgium',BG:'Bulgaria',HR:'Croatia',CY:'Cyprus',EE:'Estonia',FI:'Finland',FR:'France',DE:'Germany',GR:'Greece',IE:'Ireland',IT:'Italy',LV:'Latvia',LT:'Lithuania',LU:'Luxembourg',MT:'Malta',NL:'Netherlands',PT:'Portugal',SK:'Slovakia',SI:'Slovenia',ES:'Spain',AD:'Andorra',MC:'Monaco',SM:'San Marino',VA:'Vatican'};
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  // 1) Fotos: se borra la caché antigua (tenía fotos equivocadas) y la búsqueda pasa a ser estricta
+  try { if (S.imgV !== 2) { S.imgCache = {}; S.imgV = 2; sv(); } } catch (e) {}
+  searchCoinImage = async function (id, announce, target, silent) {
+    const c = all().find(x => x.id === id);
+    if (!c || S.imgCache[id]?.url || !c.y) return;
+    const country = ENG[c.c] || '', sameYear = all().filter(x => x.c === c.c && x.y === c.y).length > 1;
+    const words = norm(c.n).split(/[^a-z0-9]+/).filter(w => w.length >= 5);
+    try {
+      const p = new URLSearchParams({action:'query',generator:'search',gsrsearch:`2 euro ${country} ${c.y} ${c.n}`,gsrnamespace:'6',gsrlimit:'20',prop:'imageinfo',iiprop:'url',iiurlwidth:'320',format:'json',origin:'*'});
+      const r = await fetch('https://commons.wikimedia.org/w/api.php?' + p);
+      const pages = Object.values((await r.json()).query?.pages || {});
+      const ok = pages.filter(pg => {
+        const t = norm(pg.title);
+        if (!/\b2[ _-]?(euro|eur)\b|2 ?€/.test(t) || !t.includes(String(c.y)) || /flag|banknote|stamp|logo|map|medal|token|coin set|fake/.test(t)) return false;
+        if (!(t.includes(norm(country)) || t.includes(norm(D.countries[c.c])) || new RegExp('\\b' + c.c.toLowerCase() + '\\b').test(t))) return false;
+        return !sameYear || words.some(w => t.includes(w));   // si hay 2 monedas ese año, el título debe coincidir con el nombre
+      });
+      const best = ok.find(pg => pg.imageinfo?.[0]?.thumburl);
+      if (!best) throw 0;
+      const i = best.imageinfo[0];
+      S.imgCache[id] = {url: i.thumburl, title: best.title, page: i.descriptionurl || ''};
+      sv(); if (target) target.src = i.thumburl; else if (!silent) render();
+      if (announce) notify('Imagen encontrada en Wikimedia Commons');
+    } catch (e) { if (announce) notify('No hay una foto fiable para esta moneda; se mantiene el dibujo'); }
+  };
+  completeAllCoinPhotos = async function () {};            // ya no se lanza sola al entrar
+  const manualBulk = async () => {
+    const list = all().filter(c => !S.photos[c.id] && !S.imgCache[c.id]?.url), st = $('#photo-progress'); let n = 0;
+    for (const c of list) { await searchCoinImage(c.id, false, null, true); st.textContent = `Buscando fotos: ${++n}/${list.length}`; await new Promise(r => setTimeout(r, 400)); }
+    st.textContent = 'Búsqueda terminada. Las monedas sin foto fiable conservan su dibujo.'; render();
+  };
+  $('#all-photos').onclick = manualBulk;
+
+  // 2) Instalar en el móvil
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  let deferred = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  function install() {
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(() => deferred = null); return; }
+    const d = $('#extra-dlg');
+    d.innerHTML = `<div><h3>Instalar la app</h3>${ios
+      ? '<p><b>En iPhone / iPad:</b><br>1. Abre esta página en <b>Safari</b>.<br>2. Toca el botón <b>Compartir</b> (cuadrado con una flecha ⬆︎, abajo).<br>3. Desliza y toca <b>Añadir a pantalla de inicio</b>.<br>4. Toca <b>Añadir</b>. Ya tendrás el icono 🪙 como una app más.</p><p><small>Apple no permite instalarla con un solo toque.</small></p>'
+      : '<p><b>Android (Chrome):</b> menú ⋮ → <b>Instalar aplicación</b>.<br><b>Windows / Mac (Chrome o Edge):</b> icono de instalar en la barra de direcciones.<br><b>Mac (Safari):</b> Archivo → Añadir al Dock.</p>'}<button onclick="this.closest('dialog').close()">Cerrar</button></div>`;
+    d.showModal();
+  }
+
+  // 3) Cuentas (guardadas en este dispositivo) + aviso por correo al administrador al registrarse
+  const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const users = () => jget('m2e_users', {});
+  const session = () => localStorage.getItem('m2e_session');
+  const slot = e => 'm2e_data_' + (e || 'guest');
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function hashPw(pw, saltHex) {
+    const salt = saltHex ? Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16))) : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256'}, key, 256);
+    return {salt: hex(salt), hash: hex(bits)};
+  }
+  // Cambia de usuario: guarda la colección actual y carga la del nuevo (email=null → invitado)
+  async function switchTo(email, inherit) {
+    const cur = session(), data = localStorage.getItem(K);
+    if (data) localStorage.setItem(slot(cur), data);
+    const next = inherit ? data : localStorage.getItem(slot(email));
+    if (next) localStorage.setItem(K, next); else localStorage.removeItem(K);
+    if (inherit) localStorage.removeItem(slot(cur));
+    if (email) localStorage.setItem('m2e_session', email); else localStorage.removeItem('m2e_session');
+    initState(); await load(); paint();
+  }
+  async function sendAdmin(p) {
+    const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+      body: JSON.stringify({access_key: WEB3FORMS_KEY, subject: p.subject, from_name: 'Monedas de 2 €', name: p.name, email: p.email, message: p.message})});
+    const j = await r.json(); if (!j.success) throw new Error(j.message || 'Respuesta no válida'); return j;
+  }
+  async function flush() {                      // reintenta los avisos que no se pudieron enviar
+    const left = []; for (const p of jget('m2e_pending', [])) { try { await sendAdmin(p); } catch (e) { left.push(p); } }
+    localStorage.setItem('m2e_pending', JSON.stringify(left));
+  }
+  function queueAdmin(name, email) {
+    const q = jget('m2e_pending', []);
+    q.push({subject: 'Nuevo registro en Monedas de 2 €', name, email, message: `Nuevo usuario: ${name} <${email}> — ${new Date().toLocaleString('es-ES')}`});
+    localStorage.setItem('m2e_pending', JSON.stringify(q)); flush();
+  }
+  flush();
+  if (location.hash === '#test-correo') {       // prueba para el administrador: abre la web con #test-correo al final
+    sendAdmin({subject: 'Prueba de correo — Monedas de 2 €', name: 'Prueba', email: 'prueba@example.com', message: 'Si lees esto, el aviso de registros funciona.'})
+      .then(j => notify('Correo de prueba enviado: ' + (j.message || 'OK')), e => { $('#extra-dlg').innerHTML = `<div><h3>El correo de prueba falló</h3><p>${e.message}</p><button onclick="this.closest('dialog').close()">Cerrar</button></div>`; $('#extra-dlg').showModal(); });
+  }
+  const pct = () => { const A = all(); return A.length ? (A.filter(c => S.own[c.id]).length / A.length * 100).toFixed(1) : '0.0'; };
+  const field = (id, ph, type) => `<p><input id="${id}" type="${type || 'text'}" placeholder="${ph}" style="width:100%"></p>`;
+  const val = id => ($(id)?.value || '').trim();
+  function auth(mode) {
+    const d = $('#extra-dlg'), reg = mode === 'reg';
+    d.innerHTML = `<div><h3>${reg ? 'Crear usuario' : 'Iniciar sesión'}</h3>${reg ? field('x-name', 'Nombre') : ''}${field('x-mail', 'Correo electrónico', 'email')}${field('x-pw', 'Contraseña (mín. 6 caracteres)', 'password')}${reg ? field('x-pw2', 'Repite la contraseña', 'password') + '<p><small>Usamos tu nombre y correo para gestionar tu cuenta.</small></p>' : ''}<p id="x-msg" style="color:#dc2626"></p><div class="row"><button id="x-go">${reg ? 'Registrarme' : 'Entrar'}</button><button id="x-alt">${reg ? 'Ya tengo cuenta' : 'Crear usuario'}</button><button onclick="this.closest('dialog').close()">Cancelar</button></div></div>`;
+    d.showModal();
+    $('#x-alt').onclick = () => auth(reg ? 'login' : 'reg');
+    $('#x-go').onclick = async () => {
+      const msg = t => { $('#x-msg').textContent = t; $('#x-go').disabled = false; };
+      $('#x-go').disabled = true; $('#x-msg').textContent = '';
+      if (!(window.crypto && crypto.subtle)) return msg('Abre la app desde su dirección https de GitHub para poder iniciar sesión.');
+      const email = val('#x-mail').toLowerCase(), pw = $('#x-pw').value, all_ = users();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg('Escribe un correo válido.');
+      if (!reg) {
+        const u = all_[email];
+        if (!u || (await hashPw(pw, u.salt)).hash !== u.hash) return msg('Correo o contraseña incorrectos.');
+        await switchTo(email, false); d.close(); return notify('Sesión iniciada: ' + u.name);
+      }
+      const name = val('#x-name');
+      if (name.length < 2) return msg('Escribe tu nombre.');
+      if (pw.length < 6) return msg('La contraseña necesita al menos 6 caracteres.');
+      if (pw !== $('#x-pw2').value) return msg('Las contraseñas no coinciden.');
+      if (all_[email]) return msg('Ya existe un usuario con ese correo. Inicia sesión.');
+      const h = await hashPw(pw);
+      all_[email] = {name, salt: h.salt, hash: h.hash, date: new Date().toISOString()};
+      localStorage.setItem('m2e_users', JSON.stringify(all_));
+      await switchTo(email, !session());       // si eras invitado, tu colección actual pasa a tu cuenta
+      d.close(); notify('¡Cuenta creada! Ya has iniciado sesión.');
+      queueAdmin(name, email);   // al administrador solo le llega nombre y correo, nunca la contraseña
+    };
+  }
+  function account() {
+    const u = users()[session()], d = $('#extra-dlg');
+    d.innerHTML = `<div><h3>👤 ${u.name}</h3><p>${session()}</p><p class="big">${pct()}%</p><p><small>de tu colección completada</small></p><div class="row"><button id="x-out">Cerrar sesión</button><button onclick="this.closest('dialog').close()">Cerrar</button></div></div>`;
+    d.showModal();
+    $('#x-out').onclick = async () => { await switchTo(null, false); d.close(); notify('Sesión cerrada'); };
+  }
+
+  function credits() {
+    const d = $('#extra-dlg');
+    d.innerHTML = `<div><h3>🪙 Monedas de 2 €</h3><p>Creada por <b>Javier Paredes Monzón</b> · 2026</p><p><small>Fotos de monedas: Wikimedia Commons (cada foto enlaza a su autor y licencia).<br>Banderas: flagcdn.com.<br>Exportación a Excel: SheetJS.<br>Los precios son orientativos, no una tasación.</small></p><button onclick="this.closest('dialog').close()">Cerrar</button></div>`;
+    d.showModal();
+  }
+  // Botones
+  const dlg = document.createElement('dialog'); dlg.id = 'extra-dlg'; document.body.appendChild(dlg);
+  function bar() {
+    const b = document.createElement('div'); b.className = 'row'; b.style.cssText = 'justify-content:center;margin:14px 0';
+    b.innerHTML = (standalone ? '' : `<button data-x="inst">📲 Instalar ${ios ? 'en iPhone' : 'app'}</button>`) + '<button data-x="login">🔑 Iniciar sesión</button><button data-x="reg">📝 Registrarse</button><button data-x="acct" hidden></button><button data-x="cred">ℹ️ Créditos</button>';
+    return b;
+  }
+  const bars = [bar(), bar()];
+  document.querySelector('.cover-inner').appendChild(bars[0]);
+  document.querySelector('#app-main').insertBefore(bars[1], document.querySelector('#app-main h1'));
+  bars.forEach(b => b.onclick = e => { const x = e.target.dataset.x; if (x === 'inst') install(); if (x === 'login') auth('login'); if (x === 'reg') auth('reg'); if (x === 'acct') account(); if (x === 'cred') credits(); });
+  function paint() {
+    const u = users()[session()];
+    bars.forEach(b => { const q = s => b.querySelector(`[data-x=${s}]`); q('login').hidden = q('reg').hidden = !!u; q('acct').hidden = !u; if (u) q('acct').textContent = `👤 ${u.name} · ${pct()}%`; });
+  }
+  const _render = render; render = function () { _render(); paint(); };   // el porcentaje del botón se actualiza al marcar monedas
+  document.querySelectorAll('.cover-inner, #app-main').forEach(el => { const f = document.createElement('p'); f.style.cssText = 'text-align:center;margin:18px 0;font-size:12px;opacity:.75'; f.innerHTML = 'Creada por Javier Paredes Monzón · 2026 · <a href="#" style="color:inherit">Créditos</a>'; f.querySelector('a').onclick = e => { e.preventDefault(); credits(); }; el.appendChild(f); });
+  paint();
+})();
+
+</script>
 </body>
 </html>
