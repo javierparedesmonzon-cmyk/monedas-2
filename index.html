@@ -1,0 +1,62 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Monedas 2 €</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f172a">
+<style>
+:root{--bg:#f8fafc;--fg:#0f172a;--card:#fff;--mut:#64748b;--ac:#b8860b;--ok:#16a34a;--bd:#e2e8f0;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--card:#1e293b;--mut:#94a3b8;--ac:#e5c158;--bd:#334155}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+main{max-width:900px;margin:auto;padding:12px 0}h1{margin:.3em 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.bar{height:10px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.big{font-size:2em;font-weight:700;color:var(--ac)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+input[type=search]{flex:1;min-width:150px}button{cursor:pointer}
+.coin{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--bd)}
+.coin.own{background:color-mix(in srgb,var(--ok) 12%,transparent)}.coin input{width:22px;height:22px}
+.coin b{flex:1}.tag{font-size:.75em;padding:2px 7px;border-radius:9px;background:var(--bd);color:var(--mut)}.new{background:var(--ac);color:#000}
+small{color:var(--mut)}.tabs button.on{background:var(--ac);color:#000}
+</style></head><body><main>
+<h1>🪙 Monedas de 2 €</h1>
+<div class="card"><div class="row"><div><div class="big" id="pct">0%</div><small id="cnt"></small></div>
+<div style="flex:1;min-width:180px"><div class="bar"><i id="gb"></i></div><small id="miss"></small></div></div></div>
+<div class="row tabs" id="tabs"></div>
+<div class="row" style="margin-top:8px"><input type="search" id="q" placeholder="Buscar moneda, país, año…">
+<select id="fc"></select><select id="ft"><option value="">Todos los tipos</option><option value="comun">Diseño estándar</option><option value="conjunta">Conmemorativa conjunta</option><option value="conmemorativa">Conmemorativa nacional</option><option value="especial">Especial / otras</option></select>
+<select id="fs"><option value="">Todas</option><option value="own">Conseguidas</option><option value="miss">Me faltan</option><option value="new">Nuevas</option></select></div>
+<div class="card" id="cp" style="display:none"></div>
+<div class="card" id="list" style="padding:0"></div>
+<div class="card"><b>Herramientas</b><div class="row" style="margin-top:8px">
+<button id="add">➕ Añadir moneda</button><button id="exp">⬇️ Exportar copia</button><button id="imp">⬆️ Importar copia</button><button id="rs">🔄 Buscar nuevas</button></div>
+<small id="st"></small><input type="file" id="fi" accept=".json" hidden></div></main>
+<script>
+const $=s=>document.querySelector(s),K='m2e';
+let D={countries:{},coins:[]},S=JSON.parse(localStorage.getItem(K)||'{"own":{},"custom":[],"seen":[],"notes":{}}'),view='all';
+const sv=()=>localStorage.setItem(K,JSON.stringify(S));
+const flag=c=>c==='all'?'':String.fromCodePoint(...[...({VA:'VA'}[c]||c)].map(x=>127397+x.charCodeAt()));
+const all=()=>[...D.coins,...S.custom];
+async function load(){try{const r=await fetch('data/coins.json',{cache:'no-store'});D=await r.json();localStorage.setItem(K+'d',JSON.stringify(D))}catch{D=JSON.parse(localStorage.getItem(K+'d')||'{"countries":{},"coins":[]}')}
+if(!S.seen.length){S.seen=D.coins.map(c=>c.id)}
+$('#fc').innerHTML='<option value="">Todos los países</option>'+Object.entries(D.countries).map(([k,n])=>`<option value="${k}">${flag(k)} ${n}</option>`).join('');
+$('#st').textContent=`Datos v${D.version||'?'} · ${all().length} monedas`;render()}
+function render(){const A=all(),own=A.filter(c=>S.own[c.id]).length,p=A.length?own/A.length*100:0;
+$('#pct').textContent=p.toFixed(1)+'%';$('#gb').style.width=p+'%';$('#cnt').textContent=`${own} de ${A.length} conseguidas`;$('#miss').textContent=`Te faltan ${A.length-own} (${(100-p).toFixed(1)}%)`;
+$('#tabs').innerHTML=[['all','Todas'],['stats','Por país']].map(([k,n])=>`<button class="${view==k?'on':''}" onclick="view='${k}';render()">${n}</button>`).join('');
+const q=$('#q').value.toLowerCase(),fc=$('#fc').value,ft=$('#ft').value,fs=$('#fs').value;
+if(view==='stats'){$('#cp').style.display='none';$('#list').innerHTML=Object.entries(D.countries).map(([k,n])=>{const a=A.filter(c=>c.c===k),o=a.filter(c=>S.own[c.id]).length,pp=a.length?o/a.length*100:0;return`<div class="coin"><span style="font-size:1.6em">${flag(k)}</span><b>${n}<div class="bar"><i style="width:${pp}%"></i></div></b><small>${o}/${a.length} · ${pp.toFixed(0)}%</small></div>`}).join('');return}
+if(fc){const a=A.filter(c=>c.c===fc),o=a.filter(c=>S.own[c.id]).length;$('#cp').style.display='';$('#cp').innerHTML=`${flag(fc)} <b>${D.countries[fc]}</b>: ${o}/${a.length} (${a.length?(o/a.length*100).toFixed(0):0}%)`}else $('#cp').style.display='none';
+const L=A.filter(c=>(!fc||c.c===fc)&&(!ft||c.t===ft)&&(!fs||(fs==='own'?S.own[c.id]:fs==='miss'?!S.own[c.id]:!S.seen.includes(c.id)))&&(!q||(c.n+' '+(D.countries[c.c]||'')+' '+c.y).toLowerCase().includes(q)))
+.sort((a,b)=>(b.y||0)-(a.y||0));
+$('#list').innerHTML=L.map(c=>`<label class="coin ${S.own[c.id]?'own':''}"><input type="checkbox" ${S.own[c.id]?'checked':''} onchange="tg('${c.id}')"><span style="font-size:1.5em">${flag(c.c)}</span><b>${c.n}<br><small>${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}</small></b>${!S.seen.includes(c.id)?'<span class="tag new">NUEVA</span>':''}<span class="tag">${{comun:'estándar',conjunta:'conjunta',conmemorativa:'conmemorativa'}[c.t]||'especial'}</span></label>`).join('')||'<div class="coin">Sin resultados</div>'}
+function tg(id){S.own[id]=!S.own[id];if(!S.own[id])delete S.own[id];sv();render()}
+['#q','#fc','#ft','#fs'].forEach(s=>$(s).addEventListener('input',render));
+$('#add').onclick=()=>{const n=prompt('Nombre de la moneda');if(!n)return;const c=(prompt('Código de país (ES, DE, FR…)')||'').toUpperCase();if(!D.countries[c])return alert('País no válido');
+S.custom.push({id:'x-'+Date.now(),c,y:+prompt('Año')||'',t:'especial',n});sv();render()};
+$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='monedas-2eur-copia.json';a.click()};
+$('#imp').onclick=()=>$('#fi').click();
+$('#fi').onchange=async e=>{try{S=JSON.parse(await e.target.files[0].text());sv();render()}catch{alert('Archivo no válido')}};
+$('#rs').onclick=async()=>{const n=all().length;await load();alert(`Datos actualizados. ${all().length-n} monedas nuevas.`)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+load();
+</script></body></html>

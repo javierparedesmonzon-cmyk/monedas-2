@@ -1,0 +1,802 @@
+{
+"version": 1,
+"countries": {
+"AT": "Austria",
+"BE": "Bélgica",
+"BG": "Bulgaria",
+"HR": "Croacia",
+"CY": "Chipre",
+"EE": "Estonia",
+"FI": "Finlandia",
+"FR": "Francia",
+"DE": "Alemania",
+"GR": "Grecia",
+"IE": "Irlanda",
+"IT": "Italia",
+"LV": "Letonia",
+"LT": "Lituania",
+"LU": "Luxemburgo",
+"MT": "Malta",
+"NL": "Países Bajos",
+"PT": "Portugal",
+"SK": "Eslovaquia",
+"SI": "Eslovenia",
+"ES": "España",
+"AD": "Andorra",
+"MC": "Mónaco",
+"SM": "San Marino",
+"VA": "Vaticano"
+},
+"coins": [
+{
+"id": "AT-std",
+"c": "AT",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Austria"
+},
+{
+"id": "BE-std",
+"c": "BE",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Bélgica"
+},
+{
+"id": "BG-std",
+"c": "BG",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Bulgaria"
+},
+{
+"id": "HR-std",
+"c": "HR",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Croacia"
+},
+{
+"id": "CY-std",
+"c": "CY",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Chipre"
+},
+{
+"id": "EE-std",
+"c": "EE",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Estonia"
+},
+{
+"id": "FI-std",
+"c": "FI",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Finlandia"
+},
+{
+"id": "FR-std",
+"c": "FR",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Francia"
+},
+{
+"id": "DE-std",
+"c": "DE",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Alemania"
+},
+{
+"id": "GR-std",
+"c": "GR",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Grecia"
+},
+{
+"id": "IE-std",
+"c": "IE",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Irlanda"
+},
+{
+"id": "IT-std",
+"c": "IT",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Italia"
+},
+{
+"id": "LV-std",
+"c": "LV",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Letonia"
+},
+{
+"id": "LT-std",
+"c": "LT",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Lituania"
+},
+{
+"id": "LU-std",
+"c": "LU",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Luxemburgo"
+},
+{
+"id": "MT-std",
+"c": "MT",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Malta"
+},
+{
+"id": "NL-std",
+"c": "NL",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Países Bajos"
+},
+{
+"id": "PT-std",
+"c": "PT",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Portugal"
+},
+{
+"id": "SK-std",
+"c": "SK",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Eslovaquia"
+},
+{
+"id": "SI-std",
+"c": "SI",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Eslovenia"
+},
+{
+"id": "ES-std",
+"c": "ES",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de España"
+},
+{
+"id": "AD-std",
+"c": "AD",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Andorra"
+},
+{
+"id": "MC-std",
+"c": "MC",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Mónaco"
+},
+{
+"id": "SM-std",
+"c": "SM",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de San Marino"
+},
+{
+"id": "VA-std",
+"c": "VA",
+"y": "",
+"t": "comun",
+"n": "Diseño estándar de Vaticano"
+},
+{
+"id": "AT-2007-tratado-roma",
+"c": "AT",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "BE-2007-tratado-roma",
+"c": "BE",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "DE-2007-tratado-roma",
+"c": "DE",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "ES-2007-tratado-roma",
+"c": "ES",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "FI-2007-tratado-roma",
+"c": "FI",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "FR-2007-tratado-roma",
+"c": "FR",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "GR-2007-tratado-roma",
+"c": "GR",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "IE-2007-tratado-roma",
+"c": "IE",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "IT-2007-tratado-roma",
+"c": "IT",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "LU-2007-tratado-roma",
+"c": "LU",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "NL-2007-tratado-roma",
+"c": "NL",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "PT-2007-tratado-roma",
+"c": "PT",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "SI-2007-tratado-roma",
+"c": "SI",
+"y": 2007,
+"t": "conjunta",
+"n": "50 años del Tratado de Roma"
+},
+{
+"id": "AT-2009-uem",
+"c": "AT",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "BE-2009-uem",
+"c": "BE",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "DE-2009-uem",
+"c": "DE",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "ES-2009-uem",
+"c": "ES",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "FI-2009-uem",
+"c": "FI",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "FR-2009-uem",
+"c": "FR",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "GR-2009-uem",
+"c": "GR",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "IE-2009-uem",
+"c": "IE",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "IT-2009-uem",
+"c": "IT",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "LU-2009-uem",
+"c": "LU",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "NL-2009-uem",
+"c": "NL",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "PT-2009-uem",
+"c": "PT",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "SI-2009-uem",
+"c": "SI",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "CY-2009-uem",
+"c": "CY",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "MT-2009-uem",
+"c": "MT",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "SK-2009-uem",
+"c": "SK",
+"y": 2009,
+"t": "conjunta",
+"n": "10 años de la UEM"
+},
+{
+"id": "AT-2012-efectivo",
+"c": "AT",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "BE-2012-efectivo",
+"c": "BE",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "DE-2012-efectivo",
+"c": "DE",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "ES-2012-efectivo",
+"c": "ES",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "FI-2012-efectivo",
+"c": "FI",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "FR-2012-efectivo",
+"c": "FR",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "GR-2012-efectivo",
+"c": "GR",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "IE-2012-efectivo",
+"c": "IE",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "IT-2012-efectivo",
+"c": "IT",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "LU-2012-efectivo",
+"c": "LU",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "NL-2012-efectivo",
+"c": "NL",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "PT-2012-efectivo",
+"c": "PT",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "SI-2012-efectivo",
+"c": "SI",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "CY-2012-efectivo",
+"c": "CY",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "MT-2012-efectivo",
+"c": "MT",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "SK-2012-efectivo",
+"c": "SK",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "EE-2012-efectivo",
+"c": "EE",
+"y": 2012,
+"t": "conjunta",
+"n": "10 años del euro en efectivo"
+},
+{
+"id": "AT-2015-bandera",
+"c": "AT",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "BE-2015-bandera",
+"c": "BE",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "DE-2015-bandera",
+"c": "DE",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "ES-2015-bandera",
+"c": "ES",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "FI-2015-bandera",
+"c": "FI",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "FR-2015-bandera",
+"c": "FR",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "GR-2015-bandera",
+"c": "GR",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "IE-2015-bandera",
+"c": "IE",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "IT-2015-bandera",
+"c": "IT",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "LU-2015-bandera",
+"c": "LU",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "NL-2015-bandera",
+"c": "NL",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "PT-2015-bandera",
+"c": "PT",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "SI-2015-bandera",
+"c": "SI",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "CY-2015-bandera",
+"c": "CY",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "MT-2015-bandera",
+"c": "MT",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "SK-2015-bandera",
+"c": "SK",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "EE-2015-bandera",
+"c": "EE",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "LV-2015-bandera",
+"c": "LV",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "LT-2015-bandera",
+"c": "LT",
+"y": 2015,
+"t": "conjunta",
+"n": "30 años de la bandera de la UE"
+},
+{
+"id": "AT-2022-erasmus",
+"c": "AT",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "BE-2022-erasmus",
+"c": "BE",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "DE-2022-erasmus",
+"c": "DE",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "ES-2022-erasmus",
+"c": "ES",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "FI-2022-erasmus",
+"c": "FI",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "FR-2022-erasmus",
+"c": "FR",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "GR-2022-erasmus",
+"c": "GR",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "IE-2022-erasmus",
+"c": "IE",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "IT-2022-erasmus",
+"c": "IT",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "LU-2022-erasmus",
+"c": "LU",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "NL-2022-erasmus",
+"c": "NL",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "PT-2022-erasmus",
+"c": "PT",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "SI-2022-erasmus",
+"c": "SI",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "CY-2022-erasmus",
+"c": "CY",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "MT-2022-erasmus",
+"c": "MT",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "SK-2022-erasmus",
+"c": "SK",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "EE-2022-erasmus",
+"c": "EE",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "LV-2022-erasmus",
+"c": "LV",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "LT-2022-erasmus",
+"c": "LT",
+"y": 2022,
+"t": "conjunta",
+"n": "35 años del programa Erasmus"
+},
+{
+"id": "ES-2005-quijote",
+"c": "ES",
+"y": 2005,
+"t": "conmemorativa",
+"n": "IV Centenario de Don Quijote"
+}
+]
+}
