@@ -2,6 +2,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f172a">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f8fafc;--fg:#0f172a;--card:#fff;--mut:#64748b;--ac:#b8860b;--ok:#16a34a;--bd:#e2e8f0;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--card:#1e293b;--mut:#94a3b8;--ac:#e5c158;--bd:#334155}}
@@ -16,46 +17,64 @@ input[type=search]{flex:1;min-width:150px}button{cursor:pointer}
 .coin.own{background:color-mix(in srgb,var(--ok) 12%,transparent)}.coin input{width:22px;height:22px}
 .coin b{flex:1}.tag{font-size:.75em;padding:2px 7px;border-radius:9px;background:var(--bd);color:var(--mut)}.new{background:var(--ac);color:#000}
 small{color:var(--mut)}.tabs button.on{background:var(--ac);color:#000}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:14px;max-width:340px;width:90%}dialog::backdrop{background:#0008}
 </style></head><body><main>
 <h1>🪙 Monedas de 2 €</h1>
 <div class="card"><div class="row"><div><div class="big" id="pct">0%</div><small id="cnt"></small></div>
 <div style="flex:1;min-width:180px"><div class="bar"><i id="gb"></i></div><small id="miss"></small></div></div></div>
 <div class="row tabs" id="tabs"></div>
 <div class="row" style="margin-top:8px"><input type="search" id="q" placeholder="Buscar moneda, país, año…">
-<select id="fc"></select><select id="ft"><option value="">Todos los tipos</option><option value="comun">Diseño estándar</option><option value="conjunta">Conmemorativa conjunta</option><option value="conmemorativa">Conmemorativa nacional</option><option value="especial">Especial / otras</option></select>
+<select id="fc"></select><select id="ft"><option value="">Todos los tipos</option><option value="comun">Diseño estándar</option><option value="conjunta">Conmemorativa conjunta</option><option value="conmemorativa">Conmemorativa nacional</option><option value="especial">Especial / Coincards</option></select>
 <select id="fs"><option value="">Todas</option><option value="own">Conseguidas</option><option value="miss">Me faltan</option><option value="new">Nuevas</option></select></div>
 <div class="card" id="cp" style="display:none"></div>
 <div class="card" id="list" style="padding:0"></div>
 <div class="card"><b>Herramientas</b><div class="row" style="margin-top:8px">
-<button id="add">➕ Añadir moneda</button><button id="exp">⬇️ Exportar copia</button><button id="imp">⬆️ Importar copia</button><button id="rs">🔄 Buscar nuevas</button></div>
+<button id="add">➕ Añadir moneda</button><button id="exp">⬇️ Exportar copia</button><button id="imp">⬆️ Importar copia</button><button id="xl">📊 Guardar en Excel</button><button id="rs">🔄 Buscar nuevas</button></div>
 <small id="st"></small><input type="file" id="fi" accept=".json" hidden></div></main>
+<dialog id="dlg"></dialog>
 <script>
+const CN={AT:"Austria",BE:"Bélgica",BG:"Bulgaria",HR:"Croacia",CY:"Chipre",EE:"Estonia",FI:"Finlandia",FR:"Francia",DE:"Alemania",GR:"Grecia",IE:"Irlanda",IT:"Italia",LV:"Letonia",LT:"Lituania",LU:"Luxemburgo",MT:"Malta",NL:"Países Bajos",PT:"Portugal",SK:"Eslovaquia",SI:"Eslovenia",ES:"España",AD:"Andorra",MC:"Mónaco",SM:"San Marino",VA:"Vaticano"};
+const J13="AT BE DE ES FI FR GR IE IT LU NL PT SI".split(" "),J16=[...J13,"CY","MT","SK"],J17=[...J16,"EE"],J19=[...J17,"LV","LT"];
+const EMB={version:2,countries:CN,coins:[...Object.keys(CN).map(k=>({id:k+'-std',c:k,y:'',t:'comun',n:'Diseño estándar de '+CN[k]})),
+...[[2007,'tratado-roma','50 años del Tratado de Roma',J13],[2009,'uem','10 años de la UEM',J16],[2012,'efectivo','10 años del euro en efectivo',J17],[2015,'bandera','30 años de la bandera de la UE',J19],[2022,'erasmus','35 años del programa Erasmus',J19]].flatMap(([y,s,n,l])=>l.map(k=>({id:k+'-'+y+'-'+s,c:k,y,t:'conjunta',n}))),
+{id:'ES-2005-quijote',c:'ES',y:2005,t:'conmemorativa',n:'IV Centenario de Don Quijote'},
+...[['FR',2024,'fr-jo-verano','Coincard: Juegos Olímpicos de París 2024 (verano)'],['FR',2024,'fr-asterix','Coincard: 65 años de Astérix (miniset)'],['HR',2023,'hr','Coincard: Croacia 2023'],['LU',2017,'lu','Coincard: Luxemburgo 2017'],['BE',2018,'be-mayo68','Coincard: 50 años de Mayo del 68'],['NL',2025,'nl-esa','Coincard: 50 años de la ESA (Royal Dutch Mint)']].map(([c,y,s,n])=>({id:c+'-'+y+'-coincard-'+s,c,y,t:'especial',n}))]};
 const $=s=>document.querySelector(s),K='m2e';
-let D={countries:{},coins:[]},S=JSON.parse(localStorage.getItem(K)||'{"own":{},"custom":[],"seen":[],"notes":{}}'),view='all';
+let D={countries:{},coins:[]},S=JSON.parse(localStorage.getItem(K)||'{"own":{},"custom":[],"seen":[],"notes":{}}'),view='all';S.photos=S.photos||{};S.cc=S.cc||{};
 const sv=()=>localStorage.setItem(K,JSON.stringify(S));
-const flag=c=>c==='all'?'':String.fromCodePoint(...[...({VA:'VA'}[c]||c)].map(x=>127397+x.charCodeAt()));
+const fi=c=>`<img src="https://flagcdn.com/24x18/${c.toLowerCase()}.png" width="24" height="18" alt="${c}" style="vertical-align:middle" onerror="this.outerHTML=this.alt">`;
 const all=()=>[...D.coins,...S.custom];
-async function load(){try{const r=await fetch('data/coins.json',{cache:'no-store'});D=await r.json();localStorage.setItem(K+'d',JSON.stringify(D))}catch{D=JSON.parse(localStorage.getItem(K+'d')||'{"countries":{},"coins":[]}')}
+async function load(){try{const r=await fetch('data/coins.json',{cache:'no-store'});D=await r.json();localStorage.setItem(K+'d',JSON.stringify(D))}catch{D=JSON.parse(localStorage.getItem(K+'d')||'null')||EMB}
+if(!D.coins||!D.coins.length)D=EMB;
 if(!S.seen.length){S.seen=D.coins.map(c=>c.id)}
-$('#fc').innerHTML='<option value="">Todos los países</option>'+Object.entries(D.countries).map(([k,n])=>`<option value="${k}">${flag(k)} ${n}</option>`).join('');
+$('#fc').innerHTML='<option value="">Todos los países</option>'+Object.entries(D.countries).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('#st').textContent=`Datos v${D.version||'?'} · ${all().length} monedas`;render()}
 function render(){const A=all(),own=A.filter(c=>S.own[c.id]).length,p=A.length?own/A.length*100:0;
 $('#pct').textContent=p.toFixed(1)+'%';$('#gb').style.width=p+'%';$('#cnt').textContent=`${own} de ${A.length} conseguidas`;$('#miss').textContent=`Te faltan ${A.length-own} (${(100-p).toFixed(1)}%)`;
 $('#tabs').innerHTML=[['all','Todas'],['stats','Por país']].map(([k,n])=>`<button class="${view==k?'on':''}" onclick="view='${k}';render()">${n}</button>`).join('');
 const q=$('#q').value.toLowerCase(),fc=$('#fc').value,ft=$('#ft').value,fs=$('#fs').value;
-if(view==='stats'){$('#cp').style.display='none';$('#list').innerHTML=Object.entries(D.countries).map(([k,n])=>{const a=A.filter(c=>c.c===k),o=a.filter(c=>S.own[c.id]).length,pp=a.length?o/a.length*100:0;return`<div class="coin"><span style="font-size:1.6em">${flag(k)}</span><b>${n}<div class="bar"><i style="width:${pp}%"></i></div></b><small>${o}/${a.length} · ${pp.toFixed(0)}%</small></div>`}).join('');return}
-if(fc){const a=A.filter(c=>c.c===fc),o=a.filter(c=>S.own[c.id]).length;$('#cp').style.display='';$('#cp').innerHTML=`${flag(fc)} <b>${D.countries[fc]}</b>: ${o}/${a.length} (${a.length?(o/a.length*100).toFixed(0):0}%)`}else $('#cp').style.display='none';
-const L=A.filter(c=>(!fc||c.c===fc)&&(!ft||c.t===ft)&&(!fs||(fs==='own'?S.own[c.id]:fs==='miss'?!S.own[c.id]:!S.seen.includes(c.id)))&&(!q||(c.n+' '+(D.countries[c.c]||'')+' '+c.y).toLowerCase().includes(q)))
+if(view==='stats'){$('#cp').style.display='none';$('#list').innerHTML=Object.entries(D.countries).map(([k,n])=>{const a=A.filter(c=>c.c===k),o=a.filter(c=>S.own[c.id]).length,pp=a.length?o/a.length*100:0;return`<div class="coin"><span style="font-size:1.6em">${fi(k)}</span><b>${n}<div class="bar"><i style="width:${pp}%"></i></div></b><small>${o}/${a.length} · ${pp.toFixed(0)}%</small></div>`}).join('');return}
+if(fc){const a=A.filter(c=>c.c===fc),o=a.filter(c=>S.own[c.id]).length;$('#cp').style.display='';$('#cp').innerHTML=`${fi(fc)} <b>${D.countries[fc]}</b>: ${o}/${a.length} (${a.length?(o/a.length*100).toFixed(0):0}%)`}else $('#cp').style.display='none';
+const L=A.filter(c=>(!fc||c.c===fc)&&(!ft||c.t===ft)&&(!fs||({own:S.own[c.id],miss:!S.own[c.id],new:!S.seen.includes(c.id)}[fs]))&&(!q||(c.n+' '+(D.countries[c.c]||'')+' '+c.y).toLowerCase().includes(q)))
 .sort((a,b)=>(b.y||0)-(a.y||0));
-$('#list').innerHTML=L.map(c=>`<label class="coin ${S.own[c.id]?'own':''}"><input type="checkbox" ${S.own[c.id]?'checked':''} onchange="tg('${c.id}')"><span style="font-size:1.5em">${flag(c.c)}</span><b>${c.n}<br><small>${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}</small></b>${!S.seen.includes(c.id)?'<span class="tag new">NUEVA</span>':''}<span class="tag">${{comun:'estándar',conjunta:'conjunta',conmemorativa:'conmemorativa'}[c.t]||'especial'}</span></label>`).join('')||'<div class="coin">Sin resultados</div>'}
+$('#list').innerHTML=L.map(c=>`<div class="coin ${S.own[c.id]?'own':''}" onclick="op('${c.id}')"><input type="checkbox" ${S.own[c.id]?'checked':''} onclick="event.stopPropagation()" onchange="tg('${c.id}')">${im(c,44)}<b>${c.n}<br><small>${fi(c.c)} ${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}</small></b>${!S.seen.includes(c.id)?'<span class="tag new">NUEVA</span>':''}<span class="tag">${{comun:'estándar',conjunta:'conjunta',conmemorativa:'conmemorativa'}[c.t]||'especial'}</span></div>`).join('')||'<div class="coin">Sin resultados</div>'}
+const coinSvg=(s,y)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="flex:none"><circle cx="50" cy="50" r="46" fill="#e5c158"/><circle cx="50" cy="50" r="31" fill="#cbd5e1"/><text x="50" y="${y?57:59}" font-size="${y?22:26}" font-weight="700" text-anchor="middle" fill="#0f172a" font-family="sans-serif">${y||'2€'}</text></svg>`;
+const im=(c,s)=>{const u=S.photos[c.id]||c.img;return u?`<img src="${u}" width="${s}" height="${s}" alt="" style="border-radius:50%;object-fit:cover;flex:none" onerror="this.outerHTML=coinSvg(${s},'${c.y||''}')">`:coinSvg(s,c.y)};
+function ph(id){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const k=document.createElement('canvas');k.width=k.height=200;const s=Math.min(m.width,m.height);k.getContext('2d').drawImage(m,(m.width-s)/2,(m.height-s)/2,s,s,0,0,200,200);S.photos[id]=k.toDataURL('image/jpeg',.7);sv();render();if($('#dlg').open)op(id)};m.src=r.result};r.readAsDataURL(i.files[0])};i.click()}
+let cid;
+function op(id){cid=id;const c=all().find(x=>x.id===id);if(!c)return;const d=$('#dlg'),g='https://www.google.com/search?tbm=isch&q='+encodeURIComponent('2 euros '+(D.countries[c.c]||'')+' '+(c.y||'')+' '+c.n+' coincard');
+d.innerHTML=`<div style="text-align:center">${im(c,160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}<br><small>${{comun:'Diseño estándar',conjunta:'Conmemorativa conjunta',conmemorativa:'Conmemorativa nacional'}[c.t]||'Especial'}</small></p><label><input type="checkbox" ${S.own[id]?'checked':''} onchange="tg('${id}');op('${id}')"> Conseguida</label><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id]||''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;d.showModal()}
+$('#dlg').onclose=()=>{const t=$('#nt');if(t&&cid){S.notes[cid]=t.value;sv()}};
+function lk(id){const u=prompt('Pega el enlace de la imagen (clic derecho en la foto → Copiar dirección de imagen)');if(u){S.photos[id]=u.trim();sv();render();op(id)}}
 function tg(id){S.own[id]=!S.own[id];if(!S.own[id])delete S.own[id];sv();render()}
 ['#q','#fc','#ft','#fs'].forEach(s=>$(s).addEventListener('input',render));
 $('#add').onclick=()=>{const n=prompt('Nombre de la moneda');if(!n)return;const c=(prompt('Código de país (ES, DE, FR…)')||'').toUpperCase();if(!D.countries[c])return alert('País no válido');
 S.custom.push({id:'x-'+Date.now(),c,y:+prompt('Año')||'',t:'especial',n});sv();render()};
 $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='monedas-2eur-copia.json';a.click()};
+$('#xl').onclick=()=>{if(!window.XLSX)return alert('Necesitas conexión para exportar a Excel');const R=all().map(c=>({País:D.countries[c.c]||c.c,Año:c.y,Tipo:c.t,Moneda:c.n,Conseguida:S.own[c.id]?'Sí':'No'})),w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(R),'Monedas 2€');XLSX.writeFile(w,'monedas-2eur.xlsx')};
 $('#imp').onclick=()=>$('#fi').click();
-$('#fi').onchange=async e=>{try{S=JSON.parse(await e.target.files[0].text());sv();render()}catch{alert('Archivo no válido')}};
-$('#rs').onclick=async()=>{const n=all().length;await load();alert(`Datos actualizados. ${all().length-n} monedas nuevas.`)};
+$('#fi').onchange=async e=>{try{S=JSON.parse(await e.target.files[0].text());S.photos=S.photos||{};S.cc=S.cc||{};sv();render()}catch{alert('Archivo no válido')}};
+$('#rs').onclick=async()=>{const n=all().length;await load();alert(`Datos actualizadas. ${all().length-n} monedas nuevas.`)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 load();
