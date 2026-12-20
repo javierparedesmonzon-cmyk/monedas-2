@@ -1,81 +1,1245 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Monedas 2 €</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f172a">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<style>
-:root{--bg:#f8fafc;--fg:#0f172a;--card:#fff;--mut:#64748b;--ac:#b8860b;--ok:#16a34a;--bd:#e2e8f0;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--card:#1e293b;--mut:#94a3b8;--ac:#e5c158;--bd:#334155}}
-*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
-main{max-width:900px;margin:auto;padding:12px 0}h1{margin:.3em 0}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
-.bar{height:10px;background:var(--bd);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
-.big{font-size:2em;font-weight:700;color:var(--ac)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
-input[type=search]{flex:1;min-width:150px}button{cursor:pointer}
-.coin{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--bd)}
-.coin.own{background:color-mix(in srgb,var(--ok) 12%,transparent)}.coin input{width:22px;height:22px}
-.coin b{flex:1}.tag{font-size:.75em;padding:2px 7px;border-radius:9px;background:var(--bd);color:var(--mut)}.new{background:var(--ac);color:#000}
-small{color:var(--mut)}.tabs button.on{background:var(--ac);color:#000}
-dialog{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:14px;max-width:340px;width:90%}dialog::backdrop{background:#0008}
-</style></head><body><main>
-<h1>🪙 Monedas de 2 €</h1>
-<div class="card"><div class="row"><div><div class="big" id="pct">0%</div><small id="cnt"></small></div>
-<div style="flex:1;min-width:180px"><div class="bar"><i id="gb"></i></div><small id="miss"></small></div></div></div>
-<div class="row tabs" id="tabs"></div>
-<div class="row" style="margin-top:8px"><input type="search" id="q" placeholder="Buscar moneda, país, año…">
-<select id="fc"></select><select id="ft"><option value="">Todos los tipos</option><option value="comun">Diseño estándar</option><option value="conjunta">Conmemorativa conjunta</option><option value="conmemorativa">Conmemorativa nacional</option><option value="especial">Especial / Coincards</option></select>
-<select id="fs"><option value="">Todas</option><option value="own">Conseguidas</option><option value="miss">Me faltan</option><option value="new">Nuevas</option></select></div>
-<div class="card" id="cp" style="display:none"></div>
-<div class="card" id="list" style="padding:0"></div>
-<div class="card"><b>Herramientas</b><div class="row" style="margin-top:8px">
-<button id="add">➕ Añadir moneda</button><button id="exp">⬇️ Exportar copia</button><button id="imp">⬆️ Importar copia</button><button id="xl">📊 Guardar en Excel</button><button id="rs">🔄 Buscar nuevas</button></div>
-<small id="st"></small><input type="file" id="fi" accept=".json" hidden></div></main>
-<dialog id="dlg"></dialog>
-<script>
-const CN={AT:"Austria",BE:"Bélgica",BG:"Bulgaria",HR:"Croacia",CY:"Chipre",EE:"Estonia",FI:"Finlandia",FR:"Francia",DE:"Alemania",GR:"Grecia",IE:"Irlanda",IT:"Italia",LV:"Letonia",LT:"Lituania",LU:"Luxemburgo",MT:"Malta",NL:"Países Bajos",PT:"Portugal",SK:"Eslovaquia",SI:"Eslovenia",ES:"España",AD:"Andorra",MC:"Mónaco",SM:"San Marino",VA:"Vaticano"};
-const J13="AT BE DE ES FI FR GR IE IT LU NL PT SI".split(" "),J16=[...J13,"CY","MT","SK"],J17=[...J16,"EE"],J19=[...J17,"LV","LT"];
-const EMB={version:2,countries:CN,coins:[...Object.keys(CN).map(k=>({id:k+'-std',c:k,y:'',t:'comun',n:'Diseño estándar de '+CN[k]})),
-...[[2007,'tratado-roma','50 años del Tratado de Roma',J13],[2009,'uem','10 años de la UEM',J16],[2012,'efectivo','10 años del euro en efectivo',J17],[2015,'bandera','30 años de la bandera de la UE',J19],[2022,'erasmus','35 años del programa Erasmus',J19]].flatMap(([y,s,n,l])=>l.map(k=>({id:k+'-'+y+'-'+s,c:k,y,t:'conjunta',n}))),
-{id:'ES-2005-quijote',c:'ES',y:2005,t:'conmemorativa',n:'IV Centenario de Don Quijote'},
-...[['FR',2024,'fr-jo-verano','Coincard: Juegos Olímpicos de París 2024 (verano)'],['FR',2024,'fr-asterix','Coincard: 65 años de Astérix (miniset)'],['HR',2023,'hr','Coincard: Croacia 2023'],['LU',2017,'lu','Coincard: Luxemburgo 2017'],['BE',2018,'be-mayo68','Coincard: 50 años de Mayo del 68'],['NL',2025,'nl-esa','Coincard: 50 años de la ESA (Royal Dutch Mint)']].map(([c,y,s,n])=>({id:c+'-'+y+'-coincard-'+s,c,y,t:'especial',n}))]};
-const $=s=>document.querySelector(s),K='m2e';
-let D={countries:{},coins:[]},S=JSON.parse(localStorage.getItem(K)||'{"own":{},"custom":[],"seen":[],"notes":{}}'),view='all';S.photos=S.photos||{};S.cc=S.cc||{};
-const sv=()=>localStorage.setItem(K,JSON.stringify(S));
-const fi=c=>`<img src="https://flagcdn.com/24x18/${c.toLowerCase()}.png" width="24" height="18" alt="${c}" style="vertical-align:middle" onerror="this.outerHTML=this.alt">`;
-const all=()=>[...D.coins,...S.custom];
-async function load(){try{const r=await fetch('data/coins.json',{cache:'no-store'});D=await r.json();localStorage.setItem(K+'d',JSON.stringify(D))}catch{D=JSON.parse(localStorage.getItem(K+'d')||'null')||EMB}
-if(!D.coins||!D.coins.length)D=EMB;
-if(!S.seen.length){S.seen=D.coins.map(c=>c.id)}
-$('#fc').innerHTML='<option value="">Todos los países</option>'+Object.entries(D.countries).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-$('#st').textContent=`Datos v${D.version||'?'} · ${all().length} monedas`;render()}
-function render(){const A=all(),own=A.filter(c=>S.own[c.id]).length,p=A.length?own/A.length*100:0;
-$('#pct').textContent=p.toFixed(1)+'%';$('#gb').style.width=p+'%';$('#cnt').textContent=`${own} de ${A.length} conseguidas`;$('#miss').textContent=`Te faltan ${A.length-own} (${(100-p).toFixed(1)}%)`;
-$('#tabs').innerHTML=[['all','Todas'],['stats','Por país']].map(([k,n])=>`<button class="${view==k?'on':''}" onclick="view='${k}';render()">${n}</button>`).join('');
-const q=$('#q').value.toLowerCase(),fc=$('#fc').value,ft=$('#ft').value,fs=$('#fs').value;
-if(view==='stats'){$('#cp').style.display='none';$('#list').innerHTML=Object.entries(D.countries).map(([k,n])=>{const a=A.filter(c=>c.c===k),o=a.filter(c=>S.own[c.id]).length,pp=a.length?o/a.length*100:0;return`<div class="coin"><span style="font-size:1.6em">${fi(k)}</span><b>${n}<div class="bar"><i style="width:${pp}%"></i></div></b><small>${o}/${a.length} · ${pp.toFixed(0)}%</small></div>`}).join('');return}
-if(fc){const a=A.filter(c=>c.c===fc),o=a.filter(c=>S.own[c.id]).length;$('#cp').style.display='';$('#cp').innerHTML=`${fi(fc)} <b>${D.countries[fc]}</b>: ${o}/${a.length} (${a.length?(o/a.length*100).toFixed(0):0}%)`}else $('#cp').style.display='none';
-const L=A.filter(c=>(!fc||c.c===fc)&&(!ft||c.t===ft)&&(!fs||({own:S.own[c.id],miss:!S.own[c.id],new:!S.seen.includes(c.id)}[fs]))&&(!q||(c.n+' '+(D.countries[c.c]||'')+' '+c.y).toLowerCase().includes(q)))
-.sort((a,b)=>(b.y||0)-(a.y||0));
-$('#list').innerHTML=L.map(c=>`<div class="coin ${S.own[c.id]?'own':''}" onclick="op('${c.id}')"><input type="checkbox" ${S.own[c.id]?'checked':''} onclick="event.stopPropagation()" onchange="tg('${c.id}')">${im(c,44)}<b>${c.n}<br><small>${fi(c.c)} ${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}</small></b>${!S.seen.includes(c.id)?'<span class="tag new">NUEVA</span>':''}<span class="tag">${{comun:'estándar',conjunta:'conjunta',conmemorativa:'conmemorativa'}[c.t]||'especial'}</span></div>`).join('')||'<div class="coin">Sin resultados</div>'}
-const coinSvg=(s,y)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="flex:none"><circle cx="50" cy="50" r="46" fill="#e5c158"/><circle cx="50" cy="50" r="31" fill="#cbd5e1"/><text x="50" y="${y?57:59}" font-size="${y?22:26}" font-weight="700" text-anchor="middle" fill="#0f172a" font-family="sans-serif">${y||'2€'}</text></svg>`;
-const im=(c,s)=>{const u=S.photos[c.id]||c.img;return u?`<img src="${u}" width="${s}" height="${s}" alt="" style="border-radius:50%;object-fit:cover;flex:none" onerror="this.outerHTML=coinSvg(${s},'${c.y||''}')">`:coinSvg(s,c.y)};
-function ph(id){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const k=document.createElement('canvas');k.width=k.height=200;const s=Math.min(m.width,m.height);k.getContext('2d').drawImage(m,(m.width-s)/2,(m.height-s)/2,s,s,0,0,200,200);S.photos[id]=k.toDataURL('image/jpeg',.7);sv();render();if($('#dlg').open)op(id)};m.src=r.result};r.readAsDataURL(i.files[0])};i.click()}
-let cid;
-function op(id){cid=id;const c=all().find(x=>x.id===id);if(!c)return;const d=$('#dlg'),g='https://www.google.com/search?tbm=isch&q='+encodeURIComponent('2 euros '+(D.countries[c.c]||'')+' '+(c.y||'')+' '+c.n+' coincard');
-d.innerHTML=`<div style="text-align:center">${im(c,160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c]||c.c}${c.y?' · '+c.y:''}<br><small>${{comun:'Diseño estándar',conjunta:'Conmemorativa conjunta',conmemorativa:'Conmemorativa nacional'}[c.t]||'Especial'}</small></p><label><input type="checkbox" ${S.own[id]?'checked':''} onchange="tg('${id}');op('${id}')"> Conseguida</label><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id]||''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;d.showModal()}
-$('#dlg').onclose=()=>{const t=$('#nt');if(t&&cid){S.notes[cid]=t.value;sv()}};
-function lk(id){const u=prompt('Pega el enlace de la imagen (clic derecho en la foto → Copiar dirección de imagen)');if(u){S.photos[id]=u.trim();sv();render();op(id)}}
-function tg(id){S.own[id]=!S.own[id];if(!S.own[id])delete S.own[id];sv();render()}
-['#q','#fc','#ft','#fs'].forEach(s=>$(s).addEventListener('input',render));
-$('#add').onclick=()=>{const n=prompt('Nombre de la moneda');if(!n)return;const c=(prompt('Código de país (ES, DE, FR…)')||'').toUpperCase();if(!D.countries[c])return alert('País no válido');
-S.custom.push({id:'x-'+Date.now(),c,y:+prompt('Año')||'',t:'especial',n});sv();render()};
-$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='monedas-2eur-copia.json';a.click()};
-$('#xl').onclick=()=>{if(!window.XLSX)return alert('Necesitas conexión para exportar a Excel');const R=all().map(c=>({País:D.countries[c.c]||c.c,Año:c.y,Tipo:c.t,Moneda:c.n,Conseguida:S.own[c.id]?'Sí':'No'})),w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(R),'Monedas 2€');XLSX.writeFile(w,'monedas-2eur.xlsx')};
-$('#imp').onclick=()=>$('#fi').click();
-$('#fi').onchange=async e=>{try{S=JSON.parse(await e.target.files[0].text());S.photos=S.photos||{};S.cc=S.cc||{};sv();render()}catch{alert('Archivo no válido')}};
-$('#rs').onclick=async()=>{const n=all().length;await load();alert(`Datos actualizadas. ${all().length-n} monedas nuevas.`)};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-load();
-</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Monedas de 2 €</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root{--bg:#f8fafc;--fg:#0f172a;--card:#fff;--mut:#64748b;--ac:#b8860b;--ok:#16a34a;--bd:#e2e8f0;color-scheme:light dark}
+    @media(prefers-color-scheme:dark){:root{--bg:#0f172a;--fg:#f1f5f9;--card:#1e293b;--mut:#94a3b8;--ac:#e5c158;--bd:#334155}}
+    *{box-sizing:border-box}
+    body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+    main{max-width:900px;margin:auto;padding:12px 0}
+    h1{margin:.3em 0}
+    .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+    .bar{height:10px;background:var(--bd);border-radius:9px;overflow:hidden}
+    .bar i{display:block;height:100%;background:var(--ok)}
+    .big{font-size:2em;font-weight:700;color:var(--ac)}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    input,select,button{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+    input[type=search]{flex:1;min-width:150px}
+    button{cursor:pointer}
+    .coin{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--bd)}
+    .coin.own{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+    .coin input{width:22px;height:22px}
+    .coin .coin-name{flex:1;min-width:0}
+    .fav-btn{border:0;background:transparent;color:#c69a3c;font-size:20px;padding:3px 7px;line-height:1}
+    .tools-extra{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .photo-note{font-size:11px;color:var(--mut);margin-top:5px}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+    .stat-box{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+    .stat-box strong{display:block;font-size:1.35em;color:var(--ac)}
+    .coin b{flex:1}
+    .tag{font-size:.75em;padding:2px 7px;border-radius:9px;background:var(--bd);color:var(--mut)}
+    .new{background:var(--ac);color:#000}
+    small{color:var(--mut)}
+    .tabs button.on{background:var(--ac);color:#000}
+    dialog{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:14px;max-width:340px;width:90%}
+    dialog::backdrop{background:#0008}
+    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--card);color:var(--fg);border:1px solid var(--bd);padding:10px 14px;border-radius:10px;box-shadow:0 8px 24px #0004;z-index:999;max-width:92vw;text-align:center}
+
+    /* Portada de bienvenida */
+    body{padding:0}
+    #cover{min-height:100svh;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;padding:32px 20px;background:radial-gradient(ellipse at 50% 35%,#263b5c 0%,#101b31 48%,#080e1b 100%);color:#f8fafc;text-align:center}
+    #cover:before,#cover:after{content:"";position:absolute;border:1px solid #d6b65c22;border-radius:50%;width:520px;height:520px;pointer-events:none}
+    #cover:after{width:700px;height:700px}
+    .cover-inner{position:relative;z-index:1;max-width:760px;width:100%;padding:28px 12px}
+    .cover-kicker{letter-spacing:.24em;text-transform:uppercase;font-size:11px;font-weight:800;color:#e5c76d}
+    .cover-coin{width:164px;height:164px;margin:26px auto 28px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff0b0 0%,#e8c86b 24%,#a87a27 58%,#f0d47d 72%,#8d641e 100%);box-shadow:0 18px 55px #0008,inset 0 0 0 7px #f7e5a5aa,inset 0 0 0 12px #9a702c;position:relative;transform:rotate(-12deg)}
+    .cover-coin:before{content:"";position:absolute;inset:17px;border:2px dashed #76551d;border-radius:50%;opacity:.75}
+    .cover-coin span{font-size:76px;color:#6d4c18;text-shadow:1px 2px 0 #f8e6a4;transform:rotate(12deg)}
+    #cover h1{font-size:clamp(34px,7vw,62px);line-height:1.04;letter-spacing:-.045em;margin:0;color:#fff}
+    #cover .cover-sub{font-size:clamp(16px,2.5vw,20px);color:#cbd5e1;line-height:1.6;max-width:560px;margin:18px auto 28px}
+    .cover-cta{border:0;border-radius:999px;padding:15px 28px;background:linear-gradient(135deg,#f6df91,#c69a3c);color:#211909;font-weight:850;font-size:16px;box-shadow:0 10px 28px #0005;cursor:pointer;transition:transform .2s,filter .2s}
+    .cover-cta:hover{transform:translateY(-2px);filter:brightness(1.07)}
+    .cover-foot{margin-top:24px;color:#94a3b8;font-size:12px;letter-spacing:.04em}
+    #app-main{max-width:900px;margin:0 auto;padding:20px 12px env(safe-area-inset-bottom);display:none}
+    .back-cover{float:right;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+    @media(max-width:480px){.cover-coin{width:138px;height:138px}.cover-coin span{font-size:64px}}
+  </style>
+</head>
+<body>
+  <section id="cover" aria-label="Portada de la colección">
+    <div class="cover-inner">
+      <div class="cover-kicker">Tu colección · Tu historia</div>
+      <div class="cover-coin" aria-hidden="true"><span>€</span></div>
+      <h1>El universo de<br>las monedas de 2 €</h1>
+      <p class="cover-sub">Explora, descubre y completa tu colección de monedas conmemorativas de toda Europa. Cada moneda guarda una historia.</p>
+      <button class="cover-cta" id="enter-app">Entrar en la colección&nbsp; →</button>
+      <div class="cover-foot">CATÁLOGO · SEGUIMIENTO · DESCUBRIMIENTO</div>
+    </div>
+  </section>
+  <main id="app-main">
+    <button class="back-cover" id="back-cover">← Portada</button>
+    <h1>🪙 Monedas de 2 €</h1>
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="big" id="pct">0%</div>
+          <small id="cnt"></small>
+        </div>
+        <div style="flex:1;min-width:180px">
+          <div class="bar"><i id="gb"></i></div>
+          <small id="miss"></small>
+        </div>
+      </div>
+    </div>
+    <div class="row tabs" id="tabs"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="search" id="q" placeholder="Buscar moneda, país, año…">
+      <select id="fc"></select>
+      <select id="ft">
+        <option value="">Todos los tipos</option>
+        <option value="comun">Diseño estándar</option>
+        <option value="conjunta">Conmemorativa conjunta</option>
+        <option value="conmemorativa">Conmemorativa nacional</option>
+        <option value="especial">Especial / Coincards</option>
+      </select>
+      <select id="fs">
+        <option value="">Todas</option>
+        <option value="own">Conseguidas</option>
+        <option value="miss">Me faltan</option>
+        <option value="new">Nuevas</option>
+        <option value="fav">⭐ Favoritas</option>
+      </select>
+      <select id="sort" aria-label="Ordenar monedas">
+        <option value="year-desc">Año: más recientes</option>
+        <option value="year-asc">Año: más antiguas</option>
+        <option value="country">País</option>
+        <option value="name">Nombre</option>
+      </select>
+    </div>
+    <div class="card" id="cp" style="display:none"></div>
+    <div class="card" id="stats-panel"></div>
+    <div class="row" style="margin:8px 0"><button id="random">🎲 Moneda aleatoria</button><button id="only-fav">⭐ Ver favoritas</button><button id="clear-filters">✖ Limpiar filtros</button></div>
+    <div class="card" id="list" style="padding:0"></div>
+    <div class="card">
+      <b>Herramientas</b>
+      <div class="row" style="margin-top:8px">
+        <button id="add">➕ Añadir moneda</button>
+        <button id="exp">⬇️ Exportar copia</button>
+        <button id="imp">⬆️ Importar copia</button>
+        <button id="xl">📊 Guardar en Excel</button>
+        <button id="dljson">📦 Descargar coins.json</button>
+        <button id="rs">🔄 Buscar nuevas</button>
+        <button id="all-photos">🖼️ Completar fotos de todas</button>
+      </div>
+      <small id="st"></small><small id="photo-progress" style="display:block;margin-top:6px;color:var(--mut)"></small>
+      <input type="file" id="fi" accept=".json" hidden>
+    </div>
+  </main>
+
+  <dialog id="dlg"></dialog>
+
+  <script>
+    // Catálogo de los 25 países emisores de 2 € (incluyendo Croacia y Bulgaria)
+    const CN = {
+      AT:"Austria", BE:"Bélgica", BG:"Bulgaria", HR:"Croacia", CY:"Chipre",
+      EE:"Estonia", FI:"Finlandia", FR:"Francia", DE:"Alemania", GR:"Grecia",
+      IE:"Irlanda", IT:"Italia", LV:"Letonia", LT:"Lituania", LU:"Luxemburgo",
+      MT:"Malta", NL:"Países Bajos", PT:"Portugal", SK:"Eslovaquia", SI:"Eslovenia",
+      ES:"España", AD:"Andorra", MC:"Mónaco", SM:"San Marino", VA:"Vaticano"
+    };
+
+    // Grupos de países para las 5 emisiones conmemorativas conjuntas
+    const J13 = "AT BE DE ES FI FR GR IE IT LU NL PT SI".split(" ");
+    const J16 = [...J13, "CY", "MT", "SK"];
+    const J17 = [...J16, "EE"];
+    const J19 = [...J17, "LV", "LT"];
+
+    // Constructor de URL de Wikimedia Commons Special:FilePath con ancho controlado
+    const fp = (file, w = 160) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=${w}`;
+
+    // Archivos de referencia para los diseños estándar de 2 €
+    const STD_FILES = {
+      AT:"2_euro_coin_AT_serie_1.png", BE:"2_euro_coin_BE_serie_3.png", BG:"Bulgarian_2_euro_coin.png",
+      HR:"2_euro_coin_HR_serie_1.png", CY:"2_euro_coin_CY_serie_1.png", EE:"2_euro_coin_EE_serie_1.png",
+      FI:"2_euro_coin_FI_serie_2.png", FR:"2_euro_coin_FR_serie_2.png", DE:"2_euro_coin_DE_serie_1.png",
+      GR:"2_euro_coin_GR_serie_1.png", IE:"2_euro_coin_IE_serie_1.png", IT:"2_euro_coin_IT_serie_1.png",
+      LV:"2_euro_coin_LV_serie_1.png", LT:"2_euro_coin_LT_serie_1.png", LU:"2_euro_coin_LU_serie_1.png",
+      MT:"2_euro_coin_MT_serie_1.png", NL:"2_euro_coin_NL_serie_2.png", PT:"2_euro_coin_PT_serie_1.png",
+      SK:"2_euro_coin_SK_serie_1.png", SI:"2_euro_coin_SI_serie_1.png", ES:"2_euro_coin_ES_serie_3.png",
+      AD:"2_euro_coin_AD_serie_1.png", MC:"2_euro_coin_MC_serie_2.png", SM:"2_euro_coin_SM_serie_2.png",
+      VA:"2_euro_coin_VA_serie_5.png"
+    };
+
+    // Helper para crear entradas de moneda con id único y ruta de imagen de respaldo
+    const mk = (c, y, s, n, t = 'conmemorativa', file = '') => ({
+      id: `${c}-${y || 'std'}-${s}`,
+      c, y, t, n,
+      img: file ? fp(file) : fp(`2_euro_${c}_${y}.png`)
+    });
+
+    // Catálogo nacional cronológico (2004–2026)
+    const NAT = [
+      // 2004
+      mk('GR',2004,'atenas','JJ.OO. de Atenas 2004'),
+      mk('FI',2004,'ampliacion','Ampliación de la UE (10 nuevos miembros)'),
+      mk('IT',2004,'pma','50 años del Programa Mundial de Alimentos'),
+      mk('LU',2004,'monograma','Monograma del Gran Duque Enrique'),
+      mk('SM',2004,'borghesi','Bartolomeo Borghesi'),
+      mk('VA',2004,'ciudad','75 años de la Ciudad del Vaticano'),
+      // 2005
+      mk('AT',2005,'tratado','50 años del Tratado de Estado'),
+      mk('BE',2005,'union','Unión Económica Belgo-Luxemburguesa'),
+      mk('ES',2005,'quijote','IV Centenario de Don Quijote'),
+      mk('FI',2005,'onu','60 años de la ONU'),
+      mk('IT',2005,'constitucion','1er aniversario de la Constitución Europea'),
+      mk('LU',2005,'enrique','50º aniversario del Gran Duque Enrique'),
+      mk('SM',2005,'fisica','Año Mundial de la Física'),
+      mk('VA',2005,'jmj','XX Jornada Mundial de la Juventud (Colonia)'),
+      // 2006
+      mk('BE',2006,'atomium','Reapertura del Atomium'),
+      mk('DE',2006,'holstentor','Schleswig-Holstein (Holstentor)'),
+      mk('FI',2006,'sufragio','100 años del sufragio universal'),
+      mk('IT',2006,'turin','JJ.OO. de Invierno Turín 2006'),
+      mk('LU',2006,'guillaume','25º aniversario de Guillermo'),
+      mk('SM',2006,'colon','500º aniversario de Cristóbal Colón'),
+      mk('VA',2006,'guardia','500 años de la Guardia Suiza Pontificia'),
+      // 2007
+      mk('DE',2007,'schwerin','Mecklemburgo-Pomerania Occidental'),
+      mk('FI',2007,'independencia','90 años de la Independencia'),
+      mk('LU',2007,'palacio','Palacio Gran Ducal'),
+      mk('MC',2007,'grace-kelly','25º aniversario de Grace Kelly','especial'),
+      mk('PT',2007,'ue','Presidencia portuguesa del Consejo de la UE'),
+      mk('SM',2007,'garibaldi','200º aniversario de Giuseppe Garibaldi'),
+      mk('VA',2007,'benedicto','80º aniversario de Benedicto XVI'),
+      // 2008
+      mk('BE',2008,'ddhh','60 años de los DD.HH.'),
+      mk('DE',2008,'michel','Hamburgo (San Miguel)'),
+      mk('FI',2008,'ddhh','60 años de los DD.HH.'),
+      mk('FR',2008,'ue','Presidencia francesa del Consejo de la UE'),
+      mk('IT',2008,'ddhh','60 años de los DD.HH.'),
+      mk('LU',2008,'berg','Castillo de Berg'),
+      mk('PT',2008,'ddhh','60 años de los DD.HH.'),
+      mk('SI',2008,'trubar','500º aniversario de Primož Trubar'),
+      mk('SM',2008,'dialogo','Año Europeo del Diálogo Intercultural'),
+      mk('VA',2008,'pablo','Año de San Pablo'),
+      // 2009
+      mk('BE',2009,'braille','200º aniversario de Louis Braille'),
+      mk('DE',2009,'ludwigskirche','Sarre (Ludwigskirche)'),
+      mk('FI',2009,'autonomia','200 años de la autonomía de Finlandia'),
+      mk('IT',2009,'braille','200º aniversario de Louis Braille'),
+      mk('LU',2009,'carlota','90 años de la Gran Duquesa Carlota'),
+      mk('PT',2009,'lusofonia','Juegos de la Lusofonía 2009'),
+      mk('SK',2009,'terciopelo','20 años de la Revolución de Terciopelo'),
+      mk('SM',2009,'creatividad','Creatividad e Innovación'),
+      mk('VA',2009,'astronomia','Año Internacional de la Astronomía'),
+      // 2010
+      mk('BE',2010,'ue','Presidencia belga del Consejo de la UE'),
+      mk('DE',2010,'bremen','Bremen (Ayuntamiento y Rolando)'),
+      mk('ES',2010,'cordoba','Centro histórico de Córdoba'),
+      mk('FI',2010,'decreto','150 años del decreto monetario'),
+      mk('FR',2010,'llamamiento','70 años del Llamamiento del 18 de junio'),
+      mk('GR',2010,'maraton','2500 años de la Batalla de Maratón'),
+      mk('IT',2010,'cavour','200º aniversario de Cavour'),
+      mk('LU',2010,'escudo','Escudo de armas del Gran Duque'),
+      mk('PT',2010,'republica','100 años de la República'),
+      mk('SI',2010,'jardin','200 años del Jardín Botánico de Liubliana'),
+      mk('SM',2010,'botticelli','500º aniversario de Sandro Botticelli'),
+      mk('VA',2010,'sacerdotal','Año Sacerdotal'),
+      // 2011
+      mk('BE',2011,'mujer','Día Internacional de la Mujer'),
+      mk('DE',2011,'colonia','Catedral de Colonia'),
+      mk('ES',2011,'alhambra','Alhambra, Generalife y Albaicín'),
+      mk('FI',2011,'banco','200 años del Banco de Finlandia'),
+      mk('FR',2011,'musica','30 años de la Fiesta de la Música'),
+      mk('GR',2011,'olimpiadas','Olimpiadas Especiales Atenas 2011'),
+      mk('IT',2011,'unificacion','150 años de la Unificación de Italia'),
+      mk('LU',2011,'juan','50 años de Juan como Lugarteniente'),
+      mk('MC',2011,'boda','Boda de Alberto II y Charlène','especial'),
+      mk('MT',2011,'elecciones','Primera elección de representantes (1849)'),
+      mk('NL',2011,'erasmo','500 años de Erasmo'),
+      mk('PT',2011,'pinto','500º aniversario de Fernão Mendes Pinto'),
+      mk('SI',2011,'rozman','100º aniversario de Franc Rozman'),
+      mk('SK',2011,'visegrad','20 años del Grupo de Visegrado'),
+      mk('SM',2011,'vasari','500º aniversario de Giorgio Vasari'),
+      mk('VA',2011,'jmj','XXVI Jornada Mundial de la Juventud (Madrid)'),
+      // 2012
+      mk('BE',2012,'elisabeth','75 años del Concurso Reina Isabel'),
+      mk('DE',2012,'neuschwanstein','Castillo de Neuschwanstein'),
+      mk('ES',2012,'burgos','Catedral de Burgos'),
+      mk('FI',2012,'schjerfbeck','150º aniversario de Helene Schjerfbeck'),
+      mk('FR',2012,'abbe-pierre','100º aniversario del Abbé Pierre'),
+      mk('IT',2012,'pascoli','Centenario de Giovanni Pascoli'),
+      mk('LU',2012,'boda','Boda de Guillermo y Stéphanie'),
+      mk('MC',2012,'soberania','500 años de la soberanía de Mónaco','especial'),
+      mk('MT',2012,'mayoria','Representación mayoritaria (1887)'),
+      mk('PT',2012,'guimaraes','Guimarães Capital Europea de la Cultura'),
+      mk('SM',2012,'euro10','10 años del euro en efectivo'),
+      mk('VA',2012,'familias','VII Encuentro Mundial de las Familias'),
+      // 2013
+      mk('BE',2013,'meteorologia','Real Instituto Meteorológico'),
+      mk('DE',2013,'maulbronn','Monasterio de Maulbronn'),
+      mk('DE',2013,'eliseo','50 años del Tratado del Elíseo'),
+      mk('ES',2013,'escorial','Monasterio de San Lorenzo de El Escorial'),
+      mk('FI',2013,'dieta','150 años de la Dieta de 1863'),
+      mk('FI',2013,'sillanpaa','125º aniversario de Sillanpää'),
+      mk('FR',2013,'eliseo','50 años del Tratado del Elíseo'),
+      mk('FR',2013,'coubertin','150º aniversario de Pierre de Coubertin'),
+      mk('GR',2013,'creta','100 años de la unión de Creta'),
+      mk('GR',2013,'academia','2400 años de la Academia de Platón'),
+      mk('IT',2013,'verdi','200º aniversario de Giuseppe Verdi'),
+      mk('IT',2013,'boccaccio','700º aniversario de Giovanni Boccaccio'),
+      mk('LU',2013,'himno','150 años del himno nacional'),
+      mk('MC',2013,'onu','20 años en la ONU','especial'),
+      mk('MT',2013,'autogobierno','Autogobierno de 1921'),
+      mk('NL',2013,'abdicacion','Abdicación de la Reina Beatriz'),
+      mk('NL',2013,'willem','200 años del Reino'),
+      mk('PT',2013,'clerigos','250 años de la Torre de los Clérigos'),
+      mk('SI',2013,'postojna','800 años de las Cuevas de Postojna'),
+      mk('SK',2013,'cirilo','1150 años de Cirilo y Metodio'),
+      mk('SM',2013,'pinturicchio','500º aniversario de Pinturicchio'),
+      mk('VA',2013,'sede-vacante','Sede Vacante 2013','especial'),
+      mk('VA',2013,'jmj-rio','XXVIII Jornada Mundial de la Juventud (Río)'),
+      // 2014
+      mk('AD',2014,'consejo','20 años en el Consejo de Europa'),
+      mk('BE',2014,'gm1','Centenario de la Primera Guerra Mundial'),
+      mk('BE',2014,'cruz-roja','150 años de la Cruz Roja Belga'),
+      mk('DE',2014,'hildesheim','Iglesia de San Miguel de Hildesheim'),
+      mk('ES',2014,'gaudi','Obra de Antoni Gaudí (Park Güell)'),
+      mk('ES',2014,'felipe-vi','Sucesión al trono (Felipe VI)'),
+      mk('FI',2014,'jansson','100º aniversario de Tove Jansson'),
+      mk('FI',2014,'tapiovaara','100º aniversario de Ilmari Tapiovaara'),
+      mk('FR',2014,'dia-d','70 años del Desembarco de Normandía'),
+      mk('FR',2014,'sida','Día Mundial contra el Sida'),
+      mk('GR',2014,'el-greco','400º aniversario de El Greco'),
+      mk('GR',2014,'jonicas','150 años de las Islas Jónicas'),
+      mk('IT',2014,'carabinieri','200 años de los Carabinieri'),
+      mk('IT',2014,'galileo','450º aniversario de Galileo Galilei'),
+      mk('LU',2014,'independencia','175 años de la Independencia'),
+      mk('LV',2014,'riga','Riga Capital Europea de la Cultura'),
+      mk('MT',2014,'independencia','50 años de la Independencia'),
+      mk('NL',2014,'despedida','Despedida de la Reina Beatriz'),
+      mk('PT',2014,'claveles','40 años de la Revolución de los Claveles'),
+      mk('PT',2014,'agricultura','Agricultura Familiar'),
+      mk('SK',2014,'ue','10 años de adhesión a la UE'),
+      mk('SM',2014,'bramante','500º aniversario de Donato Bramante'),
+      mk('VA',2014,'muro','25 años de la caída del Muro de Berlín'),
+      // 2015
+      mk('AD',2015,'aduana','25 años del acuerdo aduanero con la UE'),
+      mk('BE',2015,'desarrollo','Año Europeo del Desarrollo'),
+      mk('DE',2015,'hessen','Iglesia de San Pablo (Fráncfort)'),
+      mk('DE',2015,'unidad','25 años de la Unidad Alemana'),
+      mk('ES',2015,'altamira','Cueva de Altamira'),
+      mk('FI',2015,'sibelius','150º aniversario de Jean Sibelius'),
+      mk('FI',2015,'gallen-kallela','150º aniversario de Gallen-Kallela'),
+      mk('FR',2015,'paz','70 años de paz en Europa'),
+      mk('FR',2015,'federacion','225 años de la Fiesta de la Federación'),
+      mk('GR',2015,'louis','75º aniversario de Spyridon Louis'),
+      mk('IT',2015,'expo','Expo Milán 2015'),
+      mk('IT',2015,'dante','750º aniversario de Dante Alighieri'),
+      mk('LT',2015,'lengua','Lengua lituana'),
+      mk('LU',2015,'dinastia','125 años de Nassau-Weilburg'),
+      mk('LV',2015,'ciguena','Cigüeña negra'),
+      mk('MC',2015,'roca','800 años del castillo en la Roca','especial'),
+      mk('MT',2015,'republica','República de Malta (1974)'),
+      mk('PT',2015,'cruz-roja','150 años de la Cruz Roja Portuguesa'),
+      mk('PT',2015,'timor','500 años de contactos con Timor'),
+      mk('SI',2015,'emona','2000 años de Emona-Liubliana'),
+      mk('SK',2015,'stur','200º aniversario de Ľudovít Štúr'),
+      mk('SM',2015,'dante','750º aniversario de Dante Alighieri'),
+      mk('VA',2015,'filadelfia','VIII Encuentro Mundial de las Familias'),
+      // 2016
+      mk('AD',2016,'rtva','25 años de RTVA'),
+      mk('AT',2016,'banco','200 años del Banco Nacional de Austria'),
+      mk('BE',2016,'child-focus','Child Focus'),
+      mk('BE',2016,'rio','JJ.OO. de Río 2016'),
+      mk('DE',2016,'sajonia','Zwinger de Dresde'),
+      mk('EE',2016,'keres','100º aniversario de Paul Keres'),
+      mk('ES',2016,'segovia','Acueducto de Segovia'),
+      mk('FI',2016,'leino','90º aniversario de Eino Leino'),
+      mk('FI',2016,'wright','100º aniversario de Georg Henrik von Wright'),
+      mk('FR',2016,'euro2016','Eurocopa de fútbol 2016'),
+      mk('FR',2016,'mitterrand','100º aniversario de François Mitterrand'),
+      mk('GR',2016,'mitropoulos','120º aniversario de Dimitri Mitropoulos'),
+      mk('GR',2016,'arkadi','150 años del Monasterio de Arkadi'),
+      mk('IE',2016,'pascua','100 años del Alzamiento de Pascua'),
+      mk('IT',2016,'donatello','550º aniversario de Donatello'),
+      mk('IT',2016,'plauto','2200º aniversario de Plauto'),
+      mk('LT',2016,'cultura','Cultura báltica'),
+      mk('LU',2016,'puente','50 años del Puente Gran Duquesa Carlota'),
+      mk('LV',2016,'vaca','Vaca letona'),
+      mk('MC',2016,'montecarlo','150 años de Montecarlo','especial'),
+      mk('MT',2016,'ggantija','Templos de Ġgantija'),
+      mk('PT',2016,'rio','JJ.OO. de Río 2016'),
+      mk('PT',2016,'puente','50 años del Puente 25 de Abril'),
+      mk('SI',2016,'independencia','25 años de la Independencia'),
+      mk('SK',2016,'ue','Presidencia eslovaca del Consejo de la UE'),
+      mk('SM',2016,'donatello','550º aniversario de Donatello'),
+      mk('VA',2016,'misericordia','Jubileo de la Misericordia'),
+      // 2017
+      mk('AD',2017,'himno','100 años del himno nacional'),
+      mk('BE',2017,'lieja','200 años de la Universidad de Lieja'),
+      mk('CY',2017,'pafos','Pafos Capital Europea de la Cultura'),
+      mk('DE',2017,'porta-nigra','Porta Nigra (Tréveris)'),
+      mk('EE',2017,'independencia','Camino hacia la independencia'),
+      mk('ES',2017,'oviedo','Monumentos de Oviedo y Asturias'),
+      mk('FI',2017,'independencia100','100 años de la Independencia'),
+      mk('FI',2017,'naturaleza','Naturaleza finlandesa'),
+      mk('FR',2017,'rodin','Centenario de Auguste Rodin'),
+      mk('FR',2017,'cinta-rosa','25 años de la Cinta Rosa'),
+      mk('GR',2017,'kazantzakis','60º aniversario de Nikos Kazantzakis'),
+      mk('GR',2017,'filipos','Yacimiento arqueológico de Filipos'),
+      mk('IT',2017,'san-marcos','400 años de San Marcos'),
+      mk('IT',2017,'tito-livio','2000 años de Tito Livio'),
+      mk('LT',2017,'vilna','Vilna ciudad de la cultura y el arte'),
+      mk('LU',2017,'voluntariado','50 años del servicio militar voluntario'),
+      mk('MC',2017,'carabineros','200 años de los Carabineros del Príncipe','especial'),
+      mk('MT',2017,'hagar-qim','Templos de Ħaġar Qim'),
+      mk('PT',2017,'psp','150 años de la Seguridad Pública'),
+      mk('PT',2017,'brandao','150º aniversario de Raul Brandão'),
+      mk('SM',2017,'giotto','750º aniversario de Giotto'),
+      mk('VA',2017,'fatima','100 años de las apariciones de Fátima'),
+      // 2018
+      mk('AD',2018,'constitucion','25 años de la Constitución'),
+      mk('AT',2018,'republica','100 años de la República'),
+      mk('BE',2018,'mayo68','50 años de Mayo del 68'),
+      mk('DE',2018,'charlottenburg','Palacio de Charlottenburg'),
+      mk('DE',2018,'schmidt','100º aniversario de Helmut Schmidt'),
+      mk('EE',2018,'republica','100 años de Estonia'),
+      mk('ES',2018,'santiago','Santiago de Compostela'),
+      mk('ES',2018,'felipe-50','50º aniversario del Rey Felipe VI'),
+      mk('FI',2018,'koli','Paisaje nacional de Koli'),
+      mk('FI',2018,'sauna','Cultura finlandesa de la sauna'),
+      mk('FR',2018,'aciano','Aciano de Francia'),
+      mk('FR',2018,'veil','Simone Veil'),
+      mk('GR',2018,'palamas','75º aniversario de Kostis Palamas'),
+      mk('GR',2018,'dodecaneso','70 años de la unión del Dodecaneso'),
+      mk('IT',2018,'constitucion70','70 años de la Constitución'),
+      mk('IT',2018,'salud','60 años del Ministerio de Salud'),
+      mk('LU',2018,'constitucion','150 años de la Constitución'),
+      mk('LV',2018,'balticos','100 años de los Estados Bálticos'),
+      mk('MC',2018,'bosio','250º aniversario de François Joseph Bosio','especial'),
+      mk('MT',2018,'mnajdra','Templos de Mnajdra'),
+      mk('PT',2018,'imprenta','250 años de la Imprenta Nacional'),
+      mk('PT',2018,'ajuda','250 años del Jardín Botánico de Ajuda'),
+      mk('SM',2018,'tintoretto','500º aniversario de Tintoretto'),
+      mk('VA',2018,'padre-pio','50º aniversario del Padre Pío'),
+      // 2019
+      mk('AD',2019,'esqui','Copa del Mundo de Esquí'),
+      mk('BE',2019,'bruegel','450º aniversario de Pieter Bruegel'),
+      mk('DE',2019,'bundesrat','70 años del Bundesrat'),
+      mk('DE',2019,'muro','30 años de la caída del Muro de Berlín'),
+      mk('ES',2019,'avila','Muralla de Ávila'),
+      mk('FI',2019,'constitucion','100 años de la Constitución'),
+      mk('FR',2019,'asterix','60 años de Astérix'),
+      mk('FR',2019,'muro','30 años de la caída del Muro de Berlín'),
+      mk('GR',2019,'kalvos','150º aniversario de Andreas Kalvos'),
+      mk('GR',2019,'andronikos','100º aniversario de Manolis Andronikos'),
+      mk('IE',2019,'dail','100 años del Dáil Éireann'),
+      mk('IT',2019,'da-vinci','500º aniversario de Leonardo da Vinci'),
+      mk('LT',2019,'sutartines','Cantos polifónicos Sutartinės'),
+      mk('LU',2019,'carlota100','100 años de la Gran Duquesa Carlota'),
+      mk('MC',2019,'honorato','200 años de Honorato V','especial'),
+      mk('MT',2019,'ta-hagrat','Templos de Ta’ Ħaġrat'),
+      mk('PT',2019,'magallanes','500 años de Magallanes'),
+      mk('PT',2019,'madeira','600 años de Madeira'),
+      mk('SM',2019,'da-vinci','500º aniversario de Leonardo da Vinci'),
+      mk('VA',2019,'sixtina','25 años de la Capilla Sixtina'),
+      // 2020
+      mk('AD',2020,'iberoamericana','XXVII Cumbre Iberoamericana'),
+      mk('BE',2020,'van-eyck','Año de Jan van Eyck'),
+      mk('CY',2020,'genetica','30 años de Neurología y Genética'),
+      mk('DE',2020,'sanssouci','Palacio de Sanssouci'),
+      mk('DE',2020,'warszawa','50 años de la Genuflexión de Varsovia'),
+      mk('EE',2020,'antartida','200 años del descubrimiento de la Antártida'),
+      mk('ES',2020,'aragon','Arquitectura mudéjar de Aragón'),
+      mk('FI',2020,'turku','100 años de la Universidad de Turku'),
+      mk('FR',2020,'de-gaulle','Charles de Gaulle'),
+      mk('FR',2020,'investigacion','Investigación médica'),
+      mk('GR',2020,'termopilas','2500 años de las Termópilas'),
+      mk('GR',2020,'tracia','100 años de la unión de Tracia'),
+      mk('IT',2020,'bomberos','80 años del Cuerpo de Bomberos'),
+      mk('IT',2020,'montessori','150º aniversario de María Montessori'),
+      mk('LU',2020,'carlos','Nacimiento del Príncipe Carlos'),
+      mk('LV',2020,'ceramica','Cerámica de Latgale'),
+      mk('MC',2020,'honorato3','300º aniversario de Honorato III','especial'),
+      mk('MT',2020,'skorba','Templos de Skorba'),
+      mk('PT',2020,'coimbra','730 años de la Universidad de Coimbra'),
+      mk('PT',2020,'onu','75 años de la ONU'),
+      mk('SM',2020,'rafael','500º aniversario de Rafael'),
+      mk('VA',2020,'juan-pablo','100º aniversario de Juan Pablo II'),
+      // 2021
+      mk('AD',2021,'meritxell','Coronación de Meritxell'),
+      mk('BE',2021,'carlos-v','500 años de la moneda carolus d’or'),
+      mk('DE',2021,'magdeburgo','Catedral de Magdeburgo'),
+      mk('ES',2021,'toledo','Ciudad histórica de Toledo'),
+      mk('FI',2021,'periodismo','Periodismo y comunicación'),
+      mk('FR',2021,'jo-eiffel','JJ.OO. París 2024 (Torre Eiffel)'),
+      mk('FR',2021,'unicef','75 años de UNICEF'),
+      mk('GR',2021,'revolucion','200 años de la Revolución Griega'),
+      mk('IT',2021,'roma150','150 años de Roma como capital'),
+      mk('IT',2021,'sanitarios','Profesionales sanitarios'),
+      mk('LT',2021,'zuvintas','Reserva de Žuvintas'),
+      mk('LU',2021,'juan100','100º aniversario del Gran Duque Juan'),
+      mk('MC',2021,'boda10','10º aniversario de boda','especial'),
+      mk('MT',2021,'tarxien','Templos de Tarxien'),
+      mk('PT',2021,'ue','Presidencia portuguesa del Consejo de la UE'),
+      mk('PT',2021,'tokio','Tokio 2020'),
+      mk('SI',2021,'carniolan','Museo Provincial de Carniola'),
+      mk('SM',2021,'caravaggio','450º aniversario de Caravaggio'),
+      mk('VA',2021,'caravaggio','450º aniversario de Caravaggio'),
+      // 2022
+      mk('AD',2022,'leyenda','La leyenda de Carlomagno'),
+      mk('BE',2022,'covid','Asistencia sanitaria'),
+      mk('DE',2022,'wartburg','Castillo de Wartburg'),
+      mk('EE',2022,'ucrania','Ucrania y la libertad'),
+      mk('ES',2022,'garajonay','Parque Nacional de Garajonay'),
+      mk('ES',2022,'elcano','V Centenario de la vuelta al mundo'),
+      mk('FI',2022,'ballet','100 años del Ballet Nacional'),
+      mk('FR',2022,'chirac','90º aniversario de Jacques Chirac'),
+      mk('FR',2022,'jo-disco','JJ.OO. París 2024 (Disco)'),
+      mk('GR',2022,'constitucion','200 años de la primera Constitución'),
+      mk('IT',2022,'policia','170 años de la Policía Nacional'),
+      mk('IT',2022,'falcone','30 años de Falcone y Borsellino'),
+      mk('LU',2022,'boda10','10º aniversario de boda'),
+      mk('MC',2022,'alberto1','100º aniversario de Alberto I','especial'),
+      mk('MT',2022,'hipogeo','Hipogeo de Ħal-Saflieni'),
+      mk('PT',2022,'atlantico','100 años de la travesía del Atlántico Sur'),
+      mk('SM',2022,'piero','530º aniversario de Piero della Francesca'),
+      mk('VA',2022,'teresa','25º aniversario de la Madre Teresa'),
+      // 2023
+      mk('AD',2023,'fallas','Fiestas del solsticio de verano'),
+      mk('BE',2023,'art-nouveau','Año del Art Nouveau'),
+      mk('CY',2023,'banco','60 años del Banco Central de Chipre'),
+      mk('DE',2023,'elbphilharmonie','Elbphilharmonie de Hamburgo'),
+      mk('DE',2023,'carloman','1275º aniversario de Carlomagno'),
+      mk('ES',2023,'caceres','Ciudad vieja de Cáceres'),
+      mk('ES',2023,'ue','Presidencia española del Consejo de la UE'),
+      mk('FI',2023,'conservacion','Conservación de la Naturaleza'),
+      mk('FR',2023,'jo-boxeo','JJ.OO. París 2024 (Boxeo)'),
+      mk('FR',2023,'rugby','Copa del Mundo de Rugby 2023'),
+      mk('GR',2023,'callas','100º aniversario de Maria Callas'),
+      mk('HR',2023,'euro','Introducción del euro'),
+      mk('IT',2023,'aeronautica','100 años de la Aeronáutica Militar'),
+      mk('IT',2023,'manzoni','150º aniversario de Alessandro Manzoni'),
+      mk('LT',2023,'juntos','Juntos por Ucrania'),
+      mk('LU',2023,'camara','175 años de la Cámara de Diputados'),
+      mk('LV',2023,'girasol','Girasol por Ucrania'),
+      mk('MC',2023,'rainiero','100º aniversario de Rainiero III','especial'),
+      mk('SK',2023,'expres','200 años de la expresión eslovaca'),
+      mk('SM',2023,'perugino','500º aniversario de Perugino'),
+      mk('VA',2023,'perugino','500º aniversario de Perugino'),
+      // 2024
+      mk('AD',2024,'btt','Mundial de BTT'),
+      mk('AT',2024,'corazon','100 años de la radiodifusión'),
+      mk('BE',2024,'ue','Presidencia belga del Consejo de la UE'),
+      mk('CY',2024,'ue','20 años de adhesión a la UE'),
+      mk('DE',2024,'konigsstuhl','Königsstuhl (Rügen)'),
+      mk('DE',2024,'paulskirche','175 años de la Constitución de Paulskirche'),
+      mk('EE',2024,'aciano','Aciano'),
+      mk('ES',2024,'sevilla','Catedral, Alcázar y Archivo de Indias'),
+      mk('ES',2024,'policia','200 aniversario de la Policía Nacional'),
+      mk('FI',2024,'elecciones','Elecciones y democracia'),
+      mk('FR',2024,'jo-lucha','JJ.OO. París 2024 (Lucha)'),
+      mk('FR',2024,'jo-torre','JJ.OO. París 2024 (Torre Eiffel II)'),
+      mk('GR',2024,'democracia','50 años de la democracia'),
+      mk('HR',2024,'varazdin','Casco antiguo de Varaždin'),
+      mk('IT',2024,'guardia-finanza','250 años de la Guardia di Finanza'),
+      mk('IT',2024,'rita-levi','Rita Levi-Montalcini'),
+      mk('LT',2024,'reservas','Reservas naturales'),
+      mk('LU',2024,'franco','175 años de Guillermo II'),
+      mk('MT',2024,'abeja','Abeja melífera de Malta'),
+      mk('MC',2024,'carlos-v','500 años del Tratado de Burgos','especial'),
+      mk('SK',2024,'kosice','100 años del Maratón de Košice'),
+      mk('SM',2024,'ddhh','Declaración de Derechos Ciudadanos'),
+      mk('VA',2024,'tomas','750º aniversario de Santo Tomás de Aquino'),
+      // 2025
+      mk('AD',2025,'quebrantahuesos','Quebrantahuesos'),
+      mk('DE',2025,'saarschleife','Saarschleife'),
+      mk('ES',2025,'salamanca','Ciudad vieja de Salamanca'),
+      mk('FR',2025,'louvre','Museo del Louvre'),
+      mk('FR',2025,'notre-dame','Catedral de Notre-Dame de París'),
+      mk('GR',2025,'bouboulina','Laskarina Bouboulina'),
+      mk('IT',2025,'jubileo','Jubileo 2025'),
+      mk('IT',2025,'vespucci','Buque escuela Amerigo Vespucci'),
+      mk('LU',2025,'schuman','75 años de la Declaración Schuman'),
+      mk('LU',2025,'enrique25','25 años en el trono'),
+      mk('MC',2025,'baux','Marquesado de Baux','especial'),
+      mk('MC',2025,'carlades','Condado de Carladès','especial'),
+      mk('MT',2025,'mdina','Ciudad de Mdina'),
+      mk('PT',2025,'escultismo','Escultismo y movimientos juveniles'),
+      mk('SI',2025,'miki-muster','Miki Muster'),
+      mk('SM',2025,'miguel-angel','550º aniversario de Miguel Ángel'),
+      mk('SM',2025,'jubileo','Jubileo 2025'),
+      mk('VA',2025,'sede-vacante','Sede Vacante 2025','especial'),
+      mk('VA',2025,'miguel-angel','Miguel Ángel'),
+      // 2026
+      mk('AD',2026,'meritxell50','50º aniversario Santuario de Meritxell'),
+      mk('AD',2026,'trashumancia','La trashumancia'),
+      mk('BE',2026,'sncb','100 años de SNCB'),
+      mk('BE',2026,'ign','50 años del IGN y 200 del Observatorio'),
+      mk('BG',2026,'alfabeto','Alfabeto búlgaro'),
+      mk('CY',2026,'ue','Presidencia chipriota del Consejo de la UE'),
+      mk('DE',2026,'adenauer','Konrad Adenauer'),
+      mk('DE',2026,'bremen-clima','Casa del Clima Bremerhaven'),
+      mk('EE',2026,'sipsik','Sipsik'),
+      mk('ES',2026,'poblet','Monasterio de Poblet'),
+      mk('ES',2026,'inclusion','Protección, derechos e inclusión'),
+      mk('FI',2026,'yle','100 años de Yleisradio'),
+      mk('FI',2026,'pietila','Raili y Reima Pietilä'),
+      mk('FR',2026,'principito','80 aniversario de El Principito'),
+      mk('FR',2026,'armada','400 años de la Armada Francesa'),
+      mk('GR',2026,'academia-at','100 años de la Academia de Atenas'),
+      mk('GR',2026,'messolonghi','200 años del Éxodo de Messolonghi'),
+      mk('HR',2026,'hrt','100 años de HRT'),
+      mk('HR',2026,'vukovar','Ciudad de Vukovar'),
+      mk('IE',2026,'ue','Presidencia irlandesa del Consejo de la UE'),
+      mk('IE',2026,'u2','50 aniversario de U2'),
+      mk('IT',2026,'collodi','200º aniversario de Carlo Collodi'),
+      mk('IT',2026,'francisco','800º aniversario de San Francisco de Asís'),
+      mk('LT',2026,'energia','Independencia energética'),
+      mk('LT',2026,'kaunas','Ciudad de Kaunas'),
+      mk('LU',2026,'guillaume-trono','Ascensión al trono de Guillermo'),
+      mk('LU',2026,'carlomagno','40º aniversario del Premio Carlomagno'),
+      mk('LV',2026,'navidad','Mercados de Navidad'),
+      mk('MC',2026,'valentinois','Ducado de Valentinois','especial'),
+      mk('MT',2026,'valletta','La Valeta'),
+      mk('MT',2026,'faraon','Sabueso Faraón'),
+      mk('PT',2026,'rotary','100 años de Rotary'),
+      mk('PT',2026,'gulbenkian','70 aniversario de la Fundación Gulbenkian'),
+      mk('SI',2026,'cankar','150 aniversario de Ivan Cankar'),
+      mk('SK',2026,'trencin','Trenčín Capital Cultural 2026'),
+      mk('SK',2026,'eurocopa76','50º aniversario Eurocopa 1976'),
+      mk('SM',2026,'tiziano','450º aniversario de Tiziano'),
+      mk('SM',2026,'francisco','800º aniversario de San Francisco de Asís'),
+      mk('VA',2026,'leon-xiv','Magisterio del Papa León XIV'),
+      mk('VA',2026,'san-pedro','400º aniversario de la consagración de la Basílica de San Pedro'),
+       // Añadidas: emisiones oficiales omitidas (2018)
+       mk('SK',2018,'republica25','25 años de la República Eslovaca'),
+       mk('VA',2018,'laocoonte','Año Europeo del Patrimonio Cultural (grupo del Laocoonte)'),
+       mk('SI',2018,'abejas','Día Mundial de las Abejas'),
+       mk('SM',2018,'bernini','420º aniversario del nacimiento de Gian Lorenzo Bernini'),
+       mk('MT',2018,'patrimonio','Patrimonio cultural de Malta'),
+       mk('LU',2018,'guillaume1','175º aniversario del fallecimiento del Gran Duque Guillermo I'),
+       mk('LT',2018,'cancion-danza','Fiesta de la Canción y la Danza de Lituania'),
+       mk('LT',2018,'estados-balticos','Centenario de Estonia, Letonia y el restablecimiento de Lituania'),
+       mk('LV',2018,'zemgale','Región histórica de Zemgale'),
+       mk('FR',2018,'bleuet','Aciano de Francia'),
+       mk('BE',2018,'esro','50º aniversario del satélite ESRO 2B'),
+       mk('AD',2018,'ddhh','70º aniversario de la Declaración Universal de los Derechos Humanos'),
+       // Añadidas: emisiones oficiales omitidas (2019)
+       mk('MT',2019,'naturaleza','Naturaleza y medio ambiente'),
+       mk('SK',2019,'stefanik','Centenario de la muerte de Milan Rastislav Štefánik'),
+       mk('SI',2019,'universidad','100º aniversario de la Universidad de Liubliana'),
+       mk('SM',2019,'lippi','550º aniversario de Filippo Lippi'),
+       mk('LU',2019,'sufragio','100 años del sufragio universal'),
+       mk('LT',2019,'samogitia','Región etnográfica de Samogitia'),
+       mk('LV',2019,'sol-naciente','Sol naciente'),
+       mk('EE',2019,'festival-cancion','150º aniversario del Festival de la Canción'),
+       mk('EE',2019,'universidad-tartu','Centenario de la Universidad de Tartu'),
+       mk('BE',2019,'emi','25º aniversario del Instituto Monetario Europeo'),
+       mk('AD',2019,'consejo-tierra','600 años del Consejo de la Tierra'),
+       // Añadidas: emisiones oficiales omitidas (2020)
+       mk('SK',2020,'ocde','20 años de la adhesión de Eslovaquia a la OCDE'),
+       mk('SI',2020,'bohoric','500º aniversario del nacimiento de Adam Bohorič'),
+       mk('SM',2020,'tiepolo','250º aniversario de la muerte de Giambattista Tiepolo'),
+       mk('MT',2020,'juegos-infantiles','Juegos infantiles tradicionales'),
+       mk('LU',2020,'enrique200','200º aniversario del nacimiento del príncipe Enrique'),
+       mk('LT',2020,'colina-cruces','Patrimonio cultural: Colina de las Cruces'),
+       mk('LT',2020,'aukstaitija','Región etnográfica de Aukštaitija'),
+       mk('FI',2020,'linna','100º aniversario de Väinö Linna'),
+       mk('EE',2020,'tartu-paz','Centenario del Tratado de Paz de Tartu'),
+       mk('BE',2020,'sanidad-vegetal','Año Internacional de la Sanidad Vegetal'),
+       mk('AD',2020,'sufragio-femenino','50 años del sufragio femenino universal'),
+       // Añadidas: emisiones oficiales omitidas (2021)
+       mk('SK',2021,'dubcek','Centenario del nacimiento de Alexander Dubček'),
+       mk('VA',2021,'dante','700º aniversario de la muerte de Dante Alighieri'),
+       mk('SM',2021,'durer','550º aniversario del nacimiento de Alberto Durero'),
+       mk('MT',2021,'heroes-pandemia','Héroes de la pandemia'),
+       mk('LU',2021,'enrique-boda','40º aniversario del matrimonio del Gran Duque Enrique'),
+       mk('LT',2021,'dzukija','Región etnográfica de Dzūkija'),
+       mk('LV',2021,'reconocimiento','100º aniversario del reconocimiento internacional de Letonia'),
+       mk('FI',2021,'aland','100 años de autonomía de Åland'),
+       mk('EE',2021,'pueblos-fino-ugrios','Pueblos fino-ugrios'),
+       mk('EE',2021,'lobo','Animal nacional de Estonia: el lobo'),
+       mk('BE',2021,'union-belgo-lux','100 años de la Unión Económica Belgo-Luxemburguesa'),
+       mk('AD',2021,'mayores','Cuidemos de nuestros mayores'),
+       // Añadidas: emisiones oficiales omitidas (2022)
+       mk('SK',2022,'potter','300 años de la máquina de vapor de Isaac Potter'),
+       mk('SI',2022,'plecnik','150º aniversario del nacimiento del arquitecto Jože Plečnik'),
+       mk('SM',2022,'canova','Bicentenario de la muerte de Antonio Canova'),
+       mk('MT',2022,'resolucion-1325','Resolución 1325 del Consejo de Seguridad de la ONU'),
+       mk('LU',2022,'bandera','50º aniversario de la protección legal de la bandera luxemburguesa'),
+       mk('LT',2022,'suvalkija','Región etnográfica de Suvalkija'),
+       mk('LT',2022,'baloncesto','100 años del baloncesto en Lituania'),
+       mk('LV',2022,'banco-letón','Centenario del Banco de Letonia: educación financiera'),
+       mk('EE',2022,'literatos','150º aniversario de la Sociedad de Literatos Estonios'),
+       mk('AD',2022,'acuerdo-monetario','10 años del Acuerdo Monetario entre Andorra y la UE'),
+       // Añadidas: emisiones oficiales omitidas (2023)
+       mk('SK',2023,'correo-viena','200 años del servicio postal exprés Viena-Bratislava'),
+       mk('SK',2023,'transfusion','Centenario de la primera transfusión de sangre en Eslovaquia'),
+       mk('SI',2023,'plemelj','150º aniversario del nacimiento de Josip Plemelj'),
+       mk('SM',2023,'signorelli','500º aniversario de la muerte de Luca Signorelli'),
+       mk('PT',2023,'paz','Paz'),
+       mk('MT',2023,'franceses','Llegada de los franceses a Malta en 1798'),
+       mk('MT',2023,'copernico','550º aniversario del nacimiento de Nicolás Copérnico'),
+       mk('LU',2023,'coi','25º aniversario de la pertenencia del Gran Duque Enrique al COI'),
+       mk('IE',2023,'ue50','50º aniversario de la adhesión de Irlanda a la UE'),
+       mk('GR',2023,'caratheodory','150º aniversario del nacimiento de Constantin Carathéodory'),
+       mk('EE',2023,'golondrina','Ave nacional de Estonia: la golondrina común'),
+       mk('BE',2023,'sufragio-mujeres','75º aniversario del sufragio femenino en Bélgica'),
+       mk('AD',2023,'onu30','30 años de la entrada de Andorra en la ONU'),
+       // Añadidas: emisiones oficiales omitidas (2024)
+       mk('VA',2024,'marconi','150º aniversario del nacimiento de Guglielmo Marconi'),
+       mk('SI',2024,'biblioteca','250 años de la Biblioteca Nacional y Universitaria'),
+       mk('SM',2024,'ghirlandaio','530º aniversario de la muerte de Ghirlandaio'),
+       mk('PT',2024,'olimpiadas','Participación de Portugal en los Juegos Olímpicos de 2024'),
+       mk('PT',2024,'revolucion-abril','50º aniversario de la Revolución del 25 de abril'),
+       mk('LU',2024,'feiersteppler','100º aniversario del decreto de la Gran Duquesa Carlota sobre moneda fraccionaria'),
+       mk('LT',2024,'jardines-paja','Tradición lituana de jardines de paja'),
+       mk('LV',2024,'himmeli','Himmeli, tradición letona'),
+       mk('GR',2024,'delta','150º aniversario del nacimiento de Penelope Delta'),
+       mk('BE',2024,'cancer','Lucha contra el cáncer en Bélgica'),
+       mk('HR',2024,'marulic','500º aniversario de Marko Marulić'),
+       mk('FI',2024,'arquitectura','Arquitectura finlandesa'),
+       // Añadidas: emisiones oficiales omitidas (2025)
+       mk('SK',2025,'hockey','Centenario del Campeonato Europeo de Hockey sobre Hielo en los Altos Tatras'),
+       mk('PT',2025,'desarrollo-sostenible','Desarrollo sostenible'),
+       mk('LT',2025,'lituania-menor','Lituania Menor (serie de regiones etnográficas)'),
+       mk('LT',2025,'defensa','Defensa'),
+       mk('LV',2025,'selija','Región histórica de Sēlija'),
+       mk('GR',2025,'theodorakis','100º aniversario del nacimiento de Mikis Theodorakis'),
+       mk('FI',2025,'visitas-estado','Visitas de Estado finlandesas: diplomacia y política exterior'),
+       mk('FI',2025,'atletismo','Encuentro internacional de atletismo Finlandia-Suecia'),
+       mk('EE',2025,'lengua-literaria','500º aniversario de la primera publicación con palabras en estonio'),
+       mk('HR',2025,'pula','Pula: anfiteatro romano'),
+       mk('HR',2025,'tomislav','1100º aniversario del Reino de Croacia y coronación de Tomislav'),
+       mk('BE',2025,'loteria','Lotería Nacional de Bélgica'),
+       mk('BE',2025,'spa','Circuito de automovilismo de Spa-Francorchamps'),
+       mk('AD',2025,'juegos-pequenos','Juegos de los Pequeños Estados de Europa 2025'),
+       mk('MT',2025,'buey','Buey maltés'),
+       // Añadidas: emisiones oficiales omitidas (2024)
+       mk('MT',2024,'ciudadela','Iċ-Ċittadella (la Ciudadela de Gozo)'),
+            // Coincards y emisiones especiales
+      mk('FR',2024,'coincard-fr-jo-verano','Coincard: Juegos Olímpicos de París 2024 (verano)','especial'),
+      mk('FR',2024,'coincard-fr-asterix','Coincard: 65 años de Astérix (miniset)','especial'),
+      mk('HR',2023,'coincard-hr','Coincard: Croacia 2023','especial'),
+      mk('LU',2017,'coincard-lu','Coincard: Luxemburgo 2017','especial'),
+      mk('BE',2018,'coincard-be-mayo68','Coincard: 50 años de Mayo del 68','especial'),
+      mk('NL',2025,'coincard-nl-esa','Coincard: 50 años de la ESA (Royal Dutch Mint)','especial')
+    ];
+
+    // Catálogo embebido completo (25 estándar + 5 series conjuntas + nacionales + especiales)
+    // Fotografías verificadas y seleccionadas manualmente en Wikimedia Commons.
+    // Se enlaza cada imagen con su ficha original para conservar autoría y licencia.
+    const CURATED_IMAGE_SOURCES = {
+      'SI-2021-carniolan': 'https://commons.wikimedia.org/wiki/File:2_Euro_200_Jahre_krainisches_Landesmuseum_2021.jpg',
+      'DE-2022-wartburg': 'https://commons.wikimedia.org/wiki/File:Wartburg_castle_Mohammad_Nemat_Zadeh.jpg',
+      'GR-2023-callas': 'https://commons.wikimedia.org/wiki/File:2023_GR_Callas_M.Hoffmann.png',
+      'EE-2024-aciano': 'https://commons.wikimedia.org/wiki/File:2-euro-commemorative-coin-dedicated-to-the-estonian-national-flower-the-cornflower.jpg',
+      'IT-2025-jubileo': 'https://commons.wikimedia.org/wiki/File:2-euro-italia-2025-giubileo-iubilaeum.jpg'
+    };
+    const CURATED_IMAGE_FILES = {
+      'SI-2021-carniolan': '2 Euro 200 Jahre krainisches Landesmuseum 2021.jpg',
+      'DE-2022-wartburg': 'Wartburg castle Mohammad Nemat Zadeh.jpg',
+      'GR-2023-callas': '2023 GR Callas M.Hoffmann.png',
+      'EE-2024-aciano': '2-euro-commemorative-coin-dedicated-to-the-estonian-national-flower-the-cornflower.jpg',
+      'IT-2025-jubileo': '2-euro-italia-2025-giubileo-iubilaeum.jpg'
+    };
+    for (const coin of NAT) {
+      if (CURATED_IMAGE_FILES[coin.id]) coin.img = fp(CURATED_IMAGE_FILES[coin.id], 320);
+    }
+
+    const EMB = {
+      version: 9,
+      countries: CN,
+      coins: [
+        ...Object.keys(CN).map(k => ({ id: k + '-std', c: k, y: '', t: 'comun', n: 'Diseño estándar de ' + CN[k], img: fp(STD_FILES[k]) })),
+        ...[
+          [2007, 'tratado-roma', '50 años del Tratado de Roma', J13],
+          [2009, 'uem', '10 años de la UEM', J16],
+          [2012, 'efectivo', '10 años del euro en efectivo', J17],
+          [2015, 'bandera', '30 años de la bandera de la UE', J19],
+          [2022, 'erasmus', '35 años del programa Erasmus', J19]
+        ].flatMap(([y, s, n, l]) => l.map(k => ({ id: `${k}-${y}-${s}`, c: k, y, t: 'conjunta', n, img: fp(`2_euro_${k}_${y}_${s}.png`) }))),
+        ...NAT
+      ]
+    };
+
+    const $ = s => document.querySelector(s);
+    const K = 'm2e';
+    let D = { countries: {}, coins: [] };
+    let S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {} };
+    const imageQueue = [];
+    const imageAttempted = new Set();
+    let imageBusy = false;
+    let view = 'all';
+    let cid = null;
+    let toastTimer = null;
+
+    // Notificación no bloqueante (evita alert/confirm)
+    function notify(msg) {
+      let el = $('.toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'toast';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.remove(), 3200);
+    }
+
+    // Carga segura del estado desde localStorage
+    function initState() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(K) || '{}');
+        S = {
+          own: parsed.own || {},
+          custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+          seen: Array.isArray(parsed.seen) ? parsed.seen : [],
+          notes: parsed.notes || {},
+          photos: parsed.photos || {},
+          fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
+          cc: parsed.cc || {}
+        };
+      } catch {
+        S = { own: {}, custom: [], seen: [], notes: {}, photos: {}, fav: {}, imgCache: {}, cc: {} };
+      }
+    }
+
+    const sv = () => {
+      try { localStorage.setItem(K, JSON.stringify(S)); }
+      catch (err) { notify('No se pudo guardar en localStorage'); }
+    };
+
+    const fi = c => `<img src="https://flagcdn.com/24x18/${c.toLowerCase()}.png" width="24" height="18" alt="${c}" style="vertical-align:middle" onerror="this.outerHTML=this.alt">`;
+
+    // Clasificación automática de monedas especiales, coincards y sedes vacantes
+    const effectiveType = c => {
+      if (c.t === 'especial') return 'especial';
+      if (/coincard|proof|\bbe\b|\bbu\b|coloread|sede vacante|miniset/i.test(c.n || '')) return 'especial';
+      return c.t || 'conmemorativa';
+    };
+
+    const all = () => [...(D.coins || []), ...(S.custom || [])].map(c => ({ ...c, t: effectiveType(c) }));
+
+    // Carga desde data/coins.json con fusión deduplicada y respaldo en localStorage
+    async function load() {
+      try {
+        const r = await fetch('data/coins.json', { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const remote = await r.json();
+        const map = new Map(EMB.coins.map(c => [c.id, c]));
+        for (const c of (remote.coins || [])) {
+          if (c && c.id) map.set(c.id, { ...map.get(c.id), ...c });
+        }
+        D = {
+          version: remote.version || EMB.version,
+          countries: { ...CN, ...(remote.countries || {}) },
+          coins: [...map.values()]
+        };
+        localStorage.setItem(K + 'd', JSON.stringify(D));
+      } catch {
+        try {
+          const cached = JSON.parse(localStorage.getItem(K + 'd') || 'null');
+          D = (cached && Array.isArray(cached.coins) && cached.coins.length) ? cached : EMB;
+        } catch {
+          D = EMB;
+        }
+      }
+      if (!D.countries || !Object.keys(D.countries).length) D.countries = CN;
+      if (!S.seen.length) {
+        S.seen = D.coins.map(c => c.id);
+        sv();
+      }
+      const prevFc = $('#fc').value;
+      $('#fc').innerHTML = '<option value="">Todos los países</option>' +
+        Object.entries(D.countries).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+      if (prevFc) $('#fc').value = prevFc;
+      $('#st').textContent = `Datos v${D.version || '?'} · ${all().length} monedas`;
+      render();
+    }
+
+    // SVG circular de respaldo con código de país, año y anillo de color por tipo
+    const coinSvg = (s, c, y, t) => {
+      const ring = t === 'especial' ? '#d97706' : t === 'conjunta' ? '#2563eb' : '#e5c158';
+      const center = t === 'comun' ? '#e2e8f0' : '#cbd5e1';
+      return `<svg width="${s}" height="${s}" viewBox="0 0 100 100" style="flex:none"><circle cx="50" cy="50" r="46" fill="${ring}"/><circle cx="50" cy="50" r="32" fill="${center}"/><text x="50" y="44" font-size="16" font-weight="700" text-anchor="middle" fill="#0f172a" font-family="sans-serif">${c || '2€'}</text><text x="50" y="66" font-size="15" font-weight="700" text-anchor="middle" fill="#334155" font-family="sans-serif">${y || 'STD'}</text></svg>`;
+    };
+
+    const im = (c, s) => {
+      const cached = S.imgCache[c.id];
+      const src = S.photos[c.id] || (cached && cached.url) || (CURATED_IMAGE_FILES[c.id] ? c.img : '');
+      // Si no hay una foto comprobada, mostrar siempre la moneda de respaldo:
+      // nunca dejar el icono roto de una URL de archivo que no exista.
+      if (src) return `<img data-coin-image="${c.id}" src="${src}" width="${s}" height="${s}" alt="${c.n}" loading="lazy" referrerpolicy="no-referrer" style="border-radius:50%;object-fit:cover;flex:none;background:#e2e8f0" onerror="coinImageError(this,'${c.id}',${s})">`;
+      if (!imageAttempted.has(c.id)) {
+        imageAttempted.add(c.id);
+        imageQueue.push({ id:c.id, img:null, size:s });
+        setTimeout(processImageQueue, 0);
+      }
+      return coinSvg(s, c.c, c.y, c.t);
+    };
+
+    // Búsqueda secuencial de fotografías de la moneda en Wikimedia Commons.
+    // La búsqueda usa país, año y nombre; si no hay coincidencia clara se conserva el diseño de respaldo.
+    function coinImageError(img, id, size) {
+      img.onerror = null;
+      const c = all().find(x => x.id === id);
+      if (c) img.outerHTML = coinSvg(size, c.c, c.y, c.t);
+      if (!imageAttempted.has(id)) {
+        imageAttempted.add(id);
+        imageQueue.push({ id, img:null, size });
+        processImageQueue();
+      }
+    }
+
+    async function processImageQueue() {
+      if (imageBusy || !imageQueue.length) return;
+      imageBusy = true;
+      const job = imageQueue.shift();
+      try { await searchCoinImage(job.id, false, null, true); }
+      finally { imageBusy = false; if (imageQueue.length) setTimeout(processImageQueue, 350); }
+    }
+
+    async function searchCoinImage(id, announce = false, target = null, silent = false) {
+      const c = all().find(x => x.id === id);
+      if (!c) return;
+      if (S.imgCache[id]?.url) return;
+      const country = D.countries[c.c] || c.c;
+      const year = c.y ? String(c.y) : '';
+      // Wikimedia's file search works better with short queries than a long
+      // Spanish title; try several variants and rank only plausible coin files.
+      const queries = [
+        `${c.c} ${year} 2 euro coin`,
+        `2 euro ${country} ${year}`,
+        `${c.n} ${year} 2 euro`,
+        `2 euro commemorative coin ${c.c} ${year}`
+      ];
+      try {
+        let candidates = [];
+        for (const q of queries) {
+          const params = new URLSearchParams({
+            action:'query', generator:'search', gsrsearch:q, gsrnamespace:'6',
+            gsrlimit:'30', prop:'imageinfo', iiprop:'url', iiurlwidth:'320',
+            format:'json', origin:'*'
+          });
+          const response = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString());
+          if (!response.ok) continue;
+          const data = await response.json();
+          candidates.push(...Object.values(data.query?.pages || {}));
+          if (candidates.length > 50) break;
+        }
+        const unique = [...new Map(candidates.map(x => [x.title,x])).values()];
+        const scored = unique.map(page => {
+          const title = (page.title || '').toLowerCase();
+          let score = 0;
+          if (/2.?euro|2.?eur|2.?€/i.test(title)) score += 6;
+          if (year && title.includes(year)) score += 4;
+          if (title.includes(c.c.toLowerCase())) score += 2;
+          if (country && title.includes(country.toLowerCase())) score += 2;
+          if (/coin|moneda|m[uü]nze/i.test(title)) score += 2;
+          if (/flag|banknote|stamp|logo|map|medal|token/i.test(title)) score -= 7;
+          if (/obverse|reverse|commemorative|commemorativa/i.test(title)) score += 1;
+          return { page, score };
+        }).sort((a,b) => b.score-a.score);
+        const best = scored.find(x => x.score >= 6 && x.page.imageinfo?.[0]?.thumburl);
+        if (!best) throw new Error('No matching coin image');
+        const info = best.page.imageinfo[0];
+        S.imgCache[id] = { url:info.thumburl, title:best.page.title, page:info.descriptionurl || '' };
+        sv();
+        if (target) { target.onerror = null; target.src = info.thumburl; target.style.opacity = '1'; }
+        else if (!silent) render();
+        if (announce) notify('Imagen encontrada en Wikimedia Commons');
+      } catch (e) {
+        // El SVG permanece visible; no se sustituye por un icono de imagen rota.
+        if (announce) notify('No se encontró una fotografía para esta moneda');
+      }
+    }
+
+    // Completa el catálogo buscando una fotografía específica para cada moneda.
+    // Las imágenes encontradas se guardan en la copia local del usuario.
+    let bulkPhotosRunning = false;
+    async function completeAllCoinPhotos() {
+      if (bulkPhotosRunning) return;
+      bulkPhotosRunning = true;
+      const items = all().filter(c => !S.photos[c.id] && !S.imgCache[c.id]?.url);
+      const total = items.length;
+      let done = 0, found = 0;
+      const status = $('#photo-progress');
+      if (!total) {
+        status.textContent = 'Todas las monedas ya tienen una fotografía guardada o una imagen asignada.';
+        bulkPhotosRunning = false;
+        return;
+      }
+      status.textContent = `Buscando fotografías: 0/${total}…`;
+      let next = 0;
+      async function worker() {
+        while (next < items.length) {
+          const coin = items[next++];
+          const before = !!S.imgCache[coin.id]?.url;
+          await searchCoinImage(coin.id, false, null, true);
+          if (!before && S.imgCache[coin.id]?.url) found++;
+          done++;
+          if (done % 5 === 0 || done === total) {
+            status.textContent = `Buscando fotografías: ${done}/${total} · ${found} encontradas. Puedes seguir usando la app.`;
+            sv();
+          }
+          await new Promise(resolve => setTimeout(resolve, 350));
+        }
+      }
+      try {
+        await Promise.all([worker(), worker(), worker()]);
+        sv();
+        status.textContent = `Búsqueda terminada: ${found} fotografías encontradas de ${total} monedas pendientes. Las que no tengan foto fiable conservan su imagen de respaldo.`;
+        render();
+      } finally {
+        bulkPhotosRunning = false;
+      }
+    }
+    $('#all-photos').onclick = completeAllCoinPhotos;
+
+    function toggleFav(id) { S.fav[id] = !S.fav[id]; if (!S.fav[id]) delete S.fav[id]; sv(); render(); }
+    window.toggleFav = toggleFav;
+    window.coinImageError = coinImageError;
+
+    function render() {
+      const A = all();
+      const own = A.filter(c => S.own[c.id]).length;
+      const p = A.length ? own / A.length * 100 : 0;
+      $('#pct').textContent = p.toFixed(1) + '%';
+      $('#gb').style.width = p + '%';
+      $('#cnt').textContent = `${own} de ${A.length} conseguidas`;
+      $('#miss').textContent = `Te faltan ${A.length - own} (${(100 - p).toFixed(1)}%)`;
+      const favCount = A.filter(c => S.fav[c.id]).length;
+      $('#stats-panel').innerHTML = `<b>Resumen de tu colección</b><div class="stat-grid"><div class="stat-box"><strong>${A.length}</strong><small>Monedas catalogadas</small></div><div class="stat-box"><strong>${own}</strong><small>Conseguidas</small></div><div class="stat-box"><strong>${A.length-own}</strong><small>Pendientes</small></div><div class="stat-box"><strong>${favCount}</strong><small>Favoritas</small></div></div>`;
+
+      $('#tabs').innerHTML = [['all', 'Todas'], ['stats', 'Por país']]
+        .map(([k, n]) => `<button class="${view == k ? 'on' : ''}" onclick="view='${k}';render()">${n}</button>`)
+        .join('');
+
+      const q = $('#q').value.toLowerCase().trim();
+      const fc = $('#fc').value;
+      const ft = $('#ft').value;
+      const fs = $('#fs').value;
+
+      if (view === 'stats') {
+        $('#cp').style.display = 'none';
+        $('#list').innerHTML = Object.entries(D.countries).map(([k, n]) => {
+          const a = A.filter(c => c.c === k);
+          const o = a.filter(c => S.own[c.id]).length;
+          const pp = a.length ? o / a.length * 100 : 0;
+          return `<div class="coin"><span style="font-size:1.6em">${fi(k)}</span><b>${n}<div class="bar"><i style="width:${pp}%"></i></div></b><small>${o}/${a.length} · ${pp.toFixed(0)}%</small></div>`;
+        }).join('');
+        return;
+      }
+
+      if (fc) {
+        const a = A.filter(c => c.c === fc);
+        const o = a.filter(c => S.own[c.id]).length;
+        $('#cp').style.display = '';
+        $('#cp').innerHTML = `${fi(fc)} <b>${D.countries[fc]}</b>: ${o}/${a.length} (${a.length ? (o / a.length * 100).toFixed(0) : 0}%)`;
+      } else {
+        $('#cp').style.display = 'none';
+      }
+
+      const L = A.filter(c =>
+        (!fc || c.c === fc) &&
+        (!ft || c.t === ft) &&
+        (!fs || ({ own: !!S.own[c.id], miss: !S.own[c.id], new: !S.seen.includes(c.id), fav: !!S.fav[c.id] }[fs])) &&
+        (!q || (c.n + ' ' + (D.countries[c.c] || '') + ' ' + c.y + ' ' + c.t).toLowerCase().includes(q))
+      );
+      const sortMode = $('#sort').value;
+      L.sort((a,b) => sortMode === 'year-asc' ? (a.y||0)-(b.y||0) : sortMode === 'country' ? (D.countries[a.c]||a.c).localeCompare(D.countries[b.c]||b.c,'es') : sortMode === 'name' ? a.n.localeCompare(b.n,'es') : (b.y||0)-(a.y||0));
+
+      $('#list').innerHTML = L.map(c =>
+        `<div class="coin ${S.own[c.id] ? 'own' : ''}" onclick="op('${c.id}')">` +
+        `<input type="checkbox" ${S.own[c.id] ? 'checked' : ''} onclick="event.stopPropagation()" onchange="tg('${c.id}')">` +
+        `${im(c, 44)}` +
+        `<b class="coin-name">${c.n}<br><small>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}</small></b>` +
+        `<button class="fav-btn" title="${S.fav[c.id] ? 'Quitar de favoritas' : 'Añadir a favoritas'}" onclick="event.stopPropagation();toggleFav('${c.id}')">${S.fav[c.id] ? '★' : '☆'}</button>` +
+        `${!S.seen.includes(c.id) ? '<span class="tag new">NUEVA</span>' : ''}` +
+        `<span class="tag">${{ comun: 'estándar', conjunta: 'conjunta', conmemorativa: 'conmemorativa' }[c.t] || 'especial'}</span></div>`
+      ).join('') || '<div class="coin">Sin resultados</div>';
+      // Busca automáticamente fotografías de las monedas visibles que aún no tienen imagen.
+      for (const c of L) {
+        if (!S.photos[c.id] && !S.imgCache[c.id]?.url && !c.img && !imageAttempted.has(c.id)
+            && !imageQueue.some(job => job.id === c.id)) {
+          imageQueue.push({ id: c.id, img: null, size: 44 });
+        }
+      }
+      processImageQueue();
+    }
+
+    // Recorte y compresión de foto propia en canvas 200x200
+    function ph(id) {
+      const i = document.createElement('input');
+      i.type = 'file';
+      i.accept = 'image/*';
+      i.onchange = () => {
+        if (!i.files || !i.files[0]) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const m = new Image();
+          m.onload = () => {
+            const k = document.createElement('canvas');
+            k.width = k.height = 200;
+            const s = Math.min(m.width, m.height);
+            k.getContext('2d').drawImage(m, (m.width - s) / 2, (m.height - s) / 2, s, s, 0, 0, 200, 200);
+            S.photos[id] = k.toDataURL('image/jpeg', 0.7);
+            sv();
+            render();
+            if ($('#dlg').open) op(id);
+          };
+          m.src = r.result;
+        };
+        r.readAsDataURL(i.files[0]);
+      };
+      i.click();
+    }
+
+    function op(id) {
+      cid = id;
+      const c = all().find(x => x.id === id);
+      if (!c) return;
+      const d = $('#dlg');
+      const g = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent('2 euros ' + (D.countries[c.c] || '') + ' ' + (c.y || '') + ' ' + c.n + ' coincard');
+      d.innerHTML = `<div style="text-align:center">${im(c, 160)}<h2 style="margin:.4em 0">${c.n}</h2><p>${fi(c.c)} ${D.countries[c.c] || c.c}${c.y ? ' · ' + c.y : ''}<br><small>${{ comun: 'Diseño estándar', conjunta: 'Conmemorativa conjunta', conmemorativa: 'Conmemorativa nacional' }[c.t] || 'Especial / Coincards'}</small></p>${(S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]) ? `<p class="photo-note"><a href="${S.imgCache[id]?.page || CURATED_IMAGE_SOURCES[id]}" target="_blank" rel="noopener">Ver archivo, autor y licencia en Wikimedia Commons</a></p>` : ''}<label><input type="checkbox" ${S.own[id] ? 'checked' : ''} onchange="tg('${id}');op('${id}')"> Conseguida</label> <button onclick="toggleFav('${id}');op('${id}')">${S.fav[id] ? '★ Quitar favorita' : '☆ Marcar favorita'}</button><textarea id="nt" rows="3" style="width:100%;margin:8px 0;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px" placeholder="Notas (estado, dónde la conseguiste…)">${S.notes[id] || ''}</textarea><div class="row" style="justify-content:center"><button onclick="ph('${id}')">📷 Mi foto</button><button onclick="lk('${id}')">🔗 Enlace de imagen</button><button onclick="searchCoinImage('${id}',true)">🌐 Buscar foto</button><a href="${g}" target="_blank" rel="noopener"><button type="button">🔎 Buscar fotos</button></a><button onclick="$('#dlg').close()">Cerrar</button></div></div>`;
+      d.showModal();
+    }
+
+    $('#dlg').onclose = () => {
+      const t = $('#nt');
+      if (t && cid) {
+        S.notes[cid] = t.value;
+        sv();
+      }
+    };
+
+    function lk(id) {
+      const u = prompt('Pega el enlace de la imagen (clic derecho en la foto → Copiar dirección de imagen)');
+      if (u) {
+        S.photos[id] = u.trim();
+        sv();
+        render();
+        op(id);
+      }
+    }
+
+    function tg(id) {
+      S.own[id] = !S.own[id];
+      if (!S.own[id]) delete S.own[id];
+      sv();
+      render();
+    }
+
+    ['#q', '#fc', '#ft', '#fs', '#sort'].forEach(s => $(s).addEventListener('input', render));
+    $('#random').onclick = () => { const a = all(); if (!a.length) return; op(a[Math.floor(Math.random()*a.length)].id); };
+    $('#only-fav').onclick = () => { $('#fs').value = 'fav'; render(); };
+    $('#clear-filters').onclick = () => { $('#q').value=''; $('#fc').value=''; $('#ft').value=''; $('#fs').value=''; $('#sort').value='year-desc'; render(); };
+
+    $('#add').onclick = () => {
+      const n = prompt('Nombre de la moneda');
+      if (!n) return;
+      const c = (prompt('Código de país (ES, DE, FR…)') || '').toUpperCase().trim();
+      if (!D.countries[c]) {
+        notify('País no válido');
+        return;
+      }
+      const y = parseInt(prompt('Año') || '', 10) || '';
+      const rawT = (prompt('Tipo: comun, conjunta, conmemorativa, especial') || 'especial').toLowerCase().trim();
+      const t = ['comun', 'conjunta', 'conmemorativa', 'especial'].includes(rawT) ? rawT : 'especial';
+      S.custom.push({ id: 'x-' + Date.now(), c, y, t, n: n.trim() });
+      sv();
+      render();
+      notify('Moneda añadida');
+    };
+
+    $('#exp').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+      a.download = 'monedas-2eur-copia.json';
+      a.click();
+    };
+
+    $('#dljson').onclick = () => {
+      const payload = { version: D.version || EMB.version, countries: D.countries || CN, coins: all() };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      a.download = 'coins.json';
+      a.click();
+      notify(`Exportado coins.json (${payload.coins.length} monedas)`);
+    };
+
+    $('#xl').onclick = () => {
+      if (!window.XLSX) {
+        notify('Necesitas conexión para exportar a Excel');
+        return;
+      }
+      const R = all().map(c => ({
+        País: D.countries[c.c] || c.c,
+        Año: c.y,
+        Tipo: c.t,
+        Moneda: c.n,
+        Conseguida: S.own[c.id] ? 'Sí' : 'No'
+      }));
+      const w = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(w, XLSX.utils.json_to_sheet(R), 'Monedas 2€');
+      XLSX.writeFile(w, 'monedas-2eur.xlsx');
+    };
+
+    $('#imp').onclick = () => $('#fi').click();
+    $('#fi').onchange = async e => {
+      try {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const parsed = JSON.parse(await file.text());
+        S = {
+          own: parsed.own || {},
+          custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+          seen: Array.isArray(parsed.seen) ? parsed.seen : [],
+          notes: parsed.notes || {},
+          photos: parsed.photos || {},
+          fav: parsed.fav || {}, imgCache: parsed.imgCache || {},
+          cc: parsed.cc || {}
+        };
+        sv();
+        render();
+        notify('Copia importada correctamente');
+      } catch {
+        notify('Archivo no válido');
+      }
+    };
+
+    $('#rs').onclick = async () => {
+      const n = all().length;
+      await load();
+      notify(`Datos actualizados. ${all().length - n} monedas nuevas.`);
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) load();
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    const cover = document.getElementById('cover');
+    const appMain = document.getElementById('app-main');
+    document.getElementById('enter-app').onclick = () => {
+      cover.style.display = 'none';
+      appMain.style.display = 'block';
+      window.scrollTo(0, 0);
+      completeAllCoinPhotos();
+    };
+    document.getElementById('back-cover').onclick = () => {
+      appMain.style.display = 'none';
+      cover.style.display = 'flex';
+      window.scrollTo(0, 0);
+    };
+
+    initState();
+    load();
+  </script>
+</body>
+</html>
