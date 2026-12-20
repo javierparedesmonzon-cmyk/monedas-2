@@ -1330,6 +1330,8 @@
 <script>
 /* extras.js — instalación en móvil, registro con aviso por correo y búsqueda de fotos más estricta */
 const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3forms.com → te la envían a javierparedesmonzon@gmail.com
+const ADMIN_EMAIL = 'javierparedesmonzon@gmail.com';
+const EMAILJS = {service:'service_suqfoj7', template:'template_ezzu3a9', key:'iKQi2mkO1D5Aqg72K'};
 (function () {
   const ENG = {AT:'Austria',BE:'Belgium',BG:'Bulgaria',HR:'Croatia',CY:'Cyprus',EE:'Estonia',FI:'Finland',FR:'France',DE:'Germany',GR:'Greece',IE:'Ireland',IT:'Italy',LV:'Latvia',LT:'Lithuania',LU:'Luxembourg',MT:'Malta',NL:'Netherlands',PT:'Portugal',SK:'Slovakia',SI:'Slovenia',ES:'Spain',AD:'Andorra',MC:'Monaco',SM:'San Marino',VA:'Vatican'};
   const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1404,13 +1406,35 @@ const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3for
     initState(); await load(); paint();
   }
   async function sendAdmin(p) {
+    let err1 = '';
+    try { return await sendWeb3(p); }          // primero Web3Forms, que es el que ya funcionaba
+    catch (e) { err1 = 'Web3Forms: ' + e.message; }
+    try {
+      const r0 = await fetch('https://api.emailjs.com/api/v1.0/email/send', {method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({service_id:EMAILJS.service, template_id:EMAILJS.template, user_id:EMAILJS.key,
+          template_params:{to_email:ADMIN_EMAIL, to_name:'Administrador', code:p.message, name:p.name, email:p.email, subject:p.subject, message:p.message}})});
+      if (r0.ok) return {success:true, message:'enviado por EmailJS a ' + ADMIN_EMAIL};
+      throw new Error('EmailJS respondió ' + r0.status + ': ' + (await r0.text()));
+    } catch (e) { throw new Error(err1 + ' · ' + e.message); }
+  }
+  async function sendWeb3(p) {
     const r = await fetch('https://api.web3forms.com/submit', {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
       body: JSON.stringify({access_key: WEB3FORMS_KEY, subject: p.subject, from_name: 'Monedas de 2 €', name: p.name, email: p.email, message: p.message})});
     const j = await r.json(); if (!j.success) throw new Error(j.message || 'Respuesta no válida'); return j;
   }
+  let flushing = false, again = false;
   async function flush() {                      // reintenta los avisos que no se pudieron enviar
-    const left = []; for (const p of jget('m2e_pending', [])) { try { await sendAdmin(p); } catch (e) { left.push(p); } }
-    localStorage.setItem('m2e_pending', JSON.stringify(left));
+    if (flushing) { again = true; return; }
+    flushing = true;
+    try {
+      do {
+        again = false;
+        const q = jget('m2e_pending', []), left = [];
+        localStorage.setItem('m2e_pending', '[]');   // se vacía antes de enviar: así no se duplican
+        for (const p of q) { try { await sendAdmin(p); } catch (e) { console.warn('Aviso no enviado:', e.message); left.push(p); } }
+        localStorage.setItem('m2e_pending', JSON.stringify([...left, ...jget('m2e_pending', [])]));
+      } while (again);
+    } finally { flushing = false; }
   }
   function queueAdmin(name, email) {
     const q = jget('m2e_pending', []);
@@ -1449,9 +1473,9 @@ const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3for
       const h = await hashPw(pw);
       all_[email] = {name, salt: h.salt, hash: h.hash, date: new Date().toISOString()};
       localStorage.setItem('m2e_users', JSON.stringify(all_));
+      try { queueAdmin(name, email); } catch (e) {}   // aviso al administrador: solo nombre y correo, nunca la contraseña
       await switchTo(email, !session());       // si eras invitado, tu colección actual pasa a tu cuenta
       d.close(); notify('¡Cuenta creada! Ya has iniciado sesión.');
-      queueAdmin(name, email);   // al administrador solo le llega nombre y correo, nunca la contraseña
     };
   }
   function account() {
@@ -1483,150 +1507,60 @@ const WEB3FORMS_KEY = 'd2781106-e079-4592-8325-1055c9696831'; // https://web3for
   }
   const _render = render; render = function () { _render(); paint(); };   // el porcentaje del botón se actualiza al marcar monedas
   document.querySelectorAll('.cover-inner, #app-main').forEach(el => { const f = document.createElement('p'); f.style.cssText = 'text-align:center;margin:18px 0;font-size:12px;opacity:.75'; f.innerHTML = 'Creada por Javier Paredes Monzón · 2026 · <a href="#" style="color:inherit">Créditos</a>'; f.querySelector('a').onclick = e => { e.preventDefault(); credits(); }; el.appendChild(f); });
+
+  // 4) ¿Olvidaste la contraseña? Código de 6 dígitos por correo (EmailJS)
+  const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+  const dlgEl = () => $('#extra-dlg');
+  const sheet = (h, body) => { const d = dlgEl(); d.innerHTML = `<div><h3>${h}</h3>${body}</div>`; if (!d.open) d.showModal(); return d; };
+  const closeBtn = '<button onclick="this.closest(\'dialog\').close()">Cancelar</button>';
+  function forgot() {
+    sheet('Restablecer contraseña', '<p><small>Escribe tu correo y te enviaremos un código de 6 dígitos.</small></p><p><input id="r-mail" type="email" inputmode="email" autocapitalize="off" placeholder="Correo electrónico" style="width:100%"></p><p id="r-msg" style="color:#dc2626"></p><div class="row"><button id="r-go">Enviar código</button>' + closeBtn + '</div>');
+    $('#r-go').onclick = async () => {
+      const email = $('#r-mail').value.trim().toLowerCase(), m = $('#r-msg');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return m.textContent = 'Escribe un correo válido.';
+      const u = users()[email];
+      if (!u) return m.textContent = 'No hay ninguna cuenta con ese correo en este dispositivo. Regístrate o usa el dispositivo donde creaste la cuenta.';
+      $('#r-go').disabled = true; m.textContent = '';
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+      try {
+        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({service_id: EMAILJS.service, template_id: EMAILJS.template, user_id: EMAILJS.key,
+            template_params: {to_email: email, email, reply_to: email, to_name: u.name, code, name: 'Monedas de 2 €', subject: 'Tu código para restablecer la contraseña', message: 'Tu código es ' + code + '. Caduca en 15 minutos.'}})});
+        if (!r.ok) throw new Error(await r.text());
+        localStorage.setItem('m2e_reset', JSON.stringify({email, h: await sha(code), exp: Date.now() + 15 * 60000, tries: 0}));
+      } catch (e) {
+        $('#r-go').disabled = false;
+        const t = x => fetch(x, {mode: 'no-cors', cache: 'no-store'}).then(() => 'accesible', () => 'BLOQUEADO');
+        const [a, b] = await Promise.all([t('https://api.emailjs.com/'), t('https://api.web3forms.com/')]);
+        return m.textContent = (location.protocol === 'file:' ? 'Abre la app desde su dirección https, no desde el archivo. ' : 'No se pudo enviar el correo (' + e.message + '). ') + 'Diagnóstico → EmailJS: ' + a + ' · Web3Forms: ' + b + (a === 'BLOQUEADO' ? '. Tu navegador, extensión, antivirus o red bloquea el servicio: prueba en ventana de incógnito, con otro navegador o con datos móviles.' : '');
+      }
+      codeStep(email);
+    };
+  }
+  function codeStep(email) {
+    sheet('Introduce el código', '<p><small>Si existe una cuenta con ese correo en este dispositivo, te llegará un código (caduca en 15 min). Mira también en spam.</small></p><p><input id="r-code" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" style="width:100%"></p><p><input id="r-pw" type="password" placeholder="Nueva contraseña (mín. 6)" style="width:100%"></p><p><input id="r-pw2" type="password" placeholder="Repite la contraseña" style="width:100%"></p><p id="r-msg" style="color:#dc2626"></p><div class="row"><button id="r-ok">Cambiar contraseña</button>' + closeBtn + '</div>');
+    $('#r-ok').onclick = async () => {
+      const m = $('#r-msg'), R = jget('m2e_reset', null), pw = $('#r-pw').value;
+      if (!R || R.email !== email || Date.now() > R.exp) return m.textContent = 'El código no es válido o ha caducado. Pide uno nuevo.';
+      if (R.tries >= 5) { localStorage.removeItem('m2e_reset'); return m.textContent = 'Demasiados intentos. Pide un código nuevo.'; }
+      if (pw.length < 6) return m.textContent = 'La contraseña necesita al menos 6 caracteres.';
+      if (pw !== $('#r-pw2').value) return m.textContent = 'Las contraseñas no coinciden.';
+      if (await sha($('#r-code').value.trim()) !== R.h) { R.tries++; localStorage.setItem('m2e_reset', JSON.stringify(R)); return m.textContent = 'Código incorrecto.'; }
+      const U = users(), h = await hashPw(pw); U[email] = {...U[email], salt: h.salt, hash: h.hash};
+      localStorage.setItem('m2e_users', JSON.stringify(U)); localStorage.removeItem('m2e_reset');
+      dlgEl().close(); notify('Contraseña cambiada. Ya puedes iniciar sesión.');
+    };
+  }
+  new MutationObserver(() => {                 // añade el enlace "¿Olvidaste tu contraseña?" en la ventana de Iniciar sesión
+    const d = dlgEl();
+    if (d && $('#x-go') && /Iniciar sesión/.test(d.querySelector('h3')?.textContent || '') && !$('#x-forgot')) {
+      const p = document.createElement('p'); p.innerHTML = '<a href="#" id="x-forgot">¿Olvidaste tu contraseña?</a>';
+      $('#x-msg').after(p); $('#x-forgot').onclick = e => { e.preventDefault(); forgot(); };
+    }
+  }).observe(dlg, {childList: true, subtree: true});
   paint();
 })();
 
-</script>
-<!-- PARCHE MÓVIL · pégalo en index.html justo ANTES de </body> (después del último </script>) -->
-<style>
-html,body{overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-button,input,select,textarea,label{touch-action:manipulation}
-#mnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
-#mnav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-width:56px;min-height:48px;color:var(--mut)}
-#mnav button span{font-size:22px;line-height:1}
-#ftoggle{display:none}
-@media(max-width:700px){
-  #app-main{padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-left)) calc(84px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-right))}
-  input,select,textarea{font-size:16px!important}           /* evita el zoom automático de iOS */
-  button,select{min-height:44px}
-  #ftoggle{display:inline-block}
-  .filters-row select{display:none;width:calc(50% - 4px)}
-  .filters-row.open select{display:block}
-  .filters-row input[type=search]{flex:1 1 60%}
-  .chips{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;scrollbar-width:none}
-  .chips button{white-space:nowrap;flex:none}
-  .toolgrid{display:grid!important;grid-template-columns:1fr 1fr}
-  .coin{padding:12px 8px;gap:12px}
-  .coin input[type=checkbox]{width:28px;height:28px;flex:none}
-  .coin .price-tag,.coin>.tag:not(.new){display:none}
-  .fav-btn{font-size:26px;min-width:44px;min-height:44px}
-  .big{font-size:1.7em}
-  dialog{width:100%!important;max-width:100%!important;margin:auto 0 0!important;border-radius:18px 18px 0 0;max-height:92svh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
-  .back-cover{min-height:40px}
-}
-@media(min-width:701px){#mnav{display:none!important}}
-</style>
-<script>
-(function(){
-  const EMAILJS={service:'service_suqfoj7',template:'template_ezzu3a9',key:'iKQi2mkO1D5Aqg72K'};   // ← rellena con tus datos de emailjs.com (ver explicación)
-  const ENG={AT:'Austria',BE:'Belgium',BG:'Bulgaria',HR:'Croatia',CY:'Cyprus',EE:'Estonia',FI:'Finland',FR:'France',DE:'Germany',GR:'Greece',IE:'Ireland',IT:'Italy',LV:'Latvia',LT:'Lithuania',LU:'Luxembourg',MT:'Malta',NL:'Netherlands',PT:'Portugal',SK:'Slovakia',SI:'Slovenia',ES:'Spain',AD:'Andorra',MC:'Monaco',SM:'San Marino',VA:'Vatican'};
-  const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-  const appMain=$('#app-main'), dlg=()=>$('#extra-dlg');
-
-  /* ---------- 1) Interfaz móvil ---------- */
-  const fr=$('#q').parentElement; fr.classList.add('filters-row');
-  const ft=document.createElement('button'); ft.id='ftoggle'; ft.textContent='⚙ Filtros';
-  ft.onclick=()=>fr.classList.toggle('open'); $('#q').after(ft);
-  $('#random').parentElement.classList.add('chips');
-  $('#add').parentElement.classList.add('toolgrid');
-  const nav=document.createElement('nav'); nav.id='mnav';
-  nav.innerHTML='<button data-n="all"><span>🪙</span>Colección</button><button data-n="stats"><span>🌍</span>Países</button><button data-n="filt"><span>🔍</span>Filtros</button><button data-n="fav"><span>⭐</span>Favoritas</button><button data-n="acct"><span>👤</span>Cuenta</button>';
-  document.body.appendChild(nav);
-  nav.onclick=e=>{const n=e.target.closest('button')?.dataset.n; if(!n)return;
-    if(n==='all'){$('#fs').value='';view='all';render();scrollTo({top:0,behavior:'smooth'})}
-    if(n==='stats'){view='stats';render();scrollTo({top:0,behavior:'smooth'})}
-    if(n==='filt'){view='all';render();fr.classList.add('open');fr.scrollIntoView({behavior:'smooth',block:'center'})}
-    if(n==='fav'){view='all';$('#fs').value='fav';render();scrollTo({top:0,behavior:'smooth'})}
-    if(n==='acct'){const b=appMain.querySelector('[data-x=acct]:not([hidden])')||appMain.querySelector('[data-x=login]:not([hidden])');b&&b.click()}};
-  const sync=()=>{nav.style.display=(innerWidth<=700&&appMain.style.display==='block')?'flex':'none'};
-  addEventListener('resize',sync);
-  $('#enter-app').addEventListener('click',()=>{sync();seed();setTimeout(groupPhotos,1500)});
-  $('#back-cover').addEventListener('click',sync);
-
-  // "Añadir moneda" en una hoja táctil en vez de 4 prompt() seguidos
-  $('#add').onclick=()=>{const d=dlg();
-    d.innerHTML=`<div><h3>Añadir moneda</h3><p><input id="a-n" placeholder="Nombre de la moneda" style="width:100%"></p><p><select id="a-c" style="width:100%">${Object.entries(D.countries).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></p><p><input id="a-y" type="number" inputmode="numeric" placeholder="Año" style="width:100%"></p><p><select id="a-t" style="width:100%"><option value="especial">Especial / Coincard</option><option value="conmemorativa">Conmemorativa nacional</option><option value="conjunta">Conmemorativa conjunta</option><option value="comun">Diseño estándar</option></select></p><div class="row"><button id="a-ok">Añadir</button><button onclick="this.closest('dialog').close()">Cancelar</button></div></div>`;
-    d.showModal();
-    $('#a-ok').onclick=()=>{const n=$('#a-n').value.trim(); if(!n)return notify('Escribe el nombre');
-      S.custom.push({id:'x-'+Date.now(),c:$('#a-c').value,y:parseInt($('#a-y').value,10)||'',t:$('#a-t').value,n});
-      sv();render();d.close();notify('Moneda añadida')}};
-
-  /* ---------- 2) Fotos: búsqueda por país+año (≈200 consultas en vez de 623) ---------- */
-  const STOP=['aniversario','centenario','presidencia','consejo','catedral','jornada','mundial','capital','europea','años','ciudad','region'];
-  let busy=false;
-  function seed(){ // usa las fotos ya verificadas que vengan en data/coins.json
-    let ch=0; for(const c of all()) if(c.imgOk&&c.img&&!S.imgCache[c.id]?.url){S.imgCache[c.id]={url:c.img,title:'',page:c.imgPage||''};ch=1}
-    if(ch){sv();render()}}
-  const _load=load; load=async function(){await _load();seed()};
-  processImageQueue=async function(){imageQueue.length=0};   // evita 600+ búsquedas sueltas al abrir la lista
-  async function groupPhotos(force){
-    if(busy)return; const st=$('#photo-progress');
-    const todo=all().filter(c=>c.y&&!S.photos[c.id]&&!S.imgCache[c.id]?.url);
-    if(!todo.length){st.textContent='Todas las monedas con año ya tienen foto.';return}
-    if(!force&&S.pgDone===todo.length)return;
-    busy=true; const g=new Map(), used=new Set(); todo.forEach(c=>{const k=c.c+'|'+c.y;if(!g.has(k))g.set(k,[]);g.get(k).push(c)});
-    let i=0,found=0;
-    for(const [k,coins] of g){
-      const [cc,y]=k.split('|'), country=ENG[cc]; let pages=[];
-      for(const q of [`2 euro ${country} ${y}`,`${country} ${y} 2 euro commemorative coin`]){
-        try{const p=new URLSearchParams({action:'query',generator:'search',gsrsearch:q,gsrnamespace:'6',gsrlimit:'30',prop:'imageinfo',iiprop:'url',iiurlwidth:'320',format:'json',origin:'*'});
-          const r=await fetch('https://commons.wikimedia.org/w/api.php?'+p); pages.push(...Object.values((await r.json()).query?.pages||{}))}catch(e){}
-        await new Promise(r=>setTimeout(r,300));}
-      const ok=[...new Map(pages.map(p=>[p.title,p])).values()].filter(p=>{const t=norm(p.title);
-        return /\b2[ _-]?(euro|eur)\b|2 ?€/.test(t)&&t.includes(y)&&!/flag|banknote|stamp|logo|map|medal|token|set|fake|proof/.test(t)&&(t.includes(norm(country))||new RegExp('\\b'+cc.toLowerCase()+'\\b').test(t))&&p.imageinfo?.[0]?.thumburl});
-      for(const c of coins){
-        const w=norm(c.n).split(/[^a-z0-9]+/).filter(x=>x.length>=5&&!STOP.includes(x));
-        const best=ok.find(p=>!used.has(p.title)&&(coins.length===1||w.some(x=>norm(p.title).includes(x))));
-        if(best){used.add(best.title);const info=best.imageinfo[0];S.imgCache[c.id]={url:info.thumburl,title:best.title,page:info.descriptionurl||''};found++}}
-      sv(); st.textContent=`Buscando fotos: ${++i}/${g.size} grupos · ${found} encontradas`;
-    }
-    const left=all().filter(c=>!S.photos[c.id]&&!S.imgCache[c.id]?.url).length;
-    S.pgDone=left; sv(); busy=false; render();
-    st.textContent=`Terminado: ${found} nuevas. Sin foto fiable: ${left} (conservan su dibujo; puedes poner tu foto desde la ficha).`;
-  }
-  $('#all-photos').onclick=()=>groupPhotos(true);
-  $('#dljson').onclick=()=>{const coins=all().map(c=>S.imgCache[c.id]?.url?{...c,img:S.imgCache[c.id].url,imgOk:true,imgPage:S.imgCache[c.id].page}:c);
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:D.version,countries:D.countries,coins},null,2)],{type:'application/json'}));a.download='coins.json';a.click();notify(`coins.json con ${coins.filter(c=>c.imgOk).length} fotos`)};
-
-  /* ---------- 3) ¿Olvidaste la contraseña? (código de 6 dígitos por correo vía EmailJS) ---------- */
-  async function pbkdf(pw,saltHex){const salt=saltHex?Uint8Array.from(saltHex.match(/../g).map(h=>parseInt(h,16))):crypto.getRandomValues(new Uint8Array(16));
-    const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-    return {salt:hex(salt),hash:hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},key,256))}}
-  const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
-  const sheet=(h,body)=>{const d=dlg();d.innerHTML=`<div><h3>${h}</h3>${body}</div>`;if(!d.open)d.showModal();return d};
-  const close='<button onclick="this.closest(\'dialog\').close()">Cancelar</button>';
-  function forgot(){
-    sheet('Restablecer contraseña','<p><small>Escribe tu correo y te enviaremos un código de 6 dígitos.</small></p><p><input id="r-mail" type="email" inputmode="email" autocapitalize="off" placeholder="Correo electrónico" style="width:100%"></p><p id="r-msg" style="color:#dc2626"></p><div class="row"><button id="r-go">Enviar código</button>'+close+'</div>');
-    $('#r-go').onclick=async()=>{const email=$('#r-mail').value.trim().toLowerCase(),m=$('#r-msg');
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return m.textContent='Escribe un correo válido.';
-      if(!(EMAILJS.service&&EMAILJS.template&&EMAILJS.key))return m.textContent='El envío de correos aún no está configurado (falta EmailJS).';
-      $('#r-go').disabled=true; const u=jget('m2e_users',{})[email];
-      if(u){const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
-        try{const r=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:EMAILJS.service,template_id:EMAILJS.template,user_id:EMAILJS.key,template_params:{to_email:email,to_name:u.name,code}})});
-          if(!r.ok)throw new Error(await r.text());
-          localStorage.setItem('m2e_reset',JSON.stringify({email,h:await sha(code),exp:Date.now()+15*60000,tries:0}));
-        }catch(e){$('#r-go').disabled=false;const t=u=>fetch(u,{mode:'no-cors',cache:'no-store'}).then(()=>'accesible',()=>'BLOQUEADO');const[a,b]=await Promise.all([t('https://api.emailjs.com/'),t('https://api.web3forms.com/')]);return m.textContent=(location.protocol==='file:'?'Abre la app desde su dirección https, no desde el archivo. ':'No se pudo enviar el correo ('+e.message+'). ')+'Diagnóstico → EmailJS: '+a+' · Web3Forms: '+b+(a==='BLOQUEADO'?'. Tu navegador, extensión, antivirus o red bloquea el servicio: prueba en ventana de incógnito, con otro navegador o con datos móviles.':'')}}
-      codeStep(email)}}
-  function codeStep(email){
-    sheet('Introduce el código','<p><small>Si existe una cuenta con ese correo en este dispositivo, te llegará un código (caduca en 15 min). Mira también en spam.</small></p><p><input id="r-code" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" style="width:100%"></p><p><input id="r-pw" type="password" placeholder="Nueva contraseña (mín. 6)" style="width:100%"></p><p><input id="r-pw2" type="password" placeholder="Repite la contraseña" style="width:100%"></p><p id="r-msg" style="color:#dc2626"></p><div class="row"><button id="r-ok">Cambiar contraseña</button>'+close+'</div>');
-    $('#r-ok').onclick=async()=>{const m=$('#r-msg'),R=jget('m2e_reset',null),pw=$('#r-pw').value;
-      if(!R||R.email!==email||Date.now()>R.exp)return m.textContent='El código no es válido o ha caducado. Pide uno nuevo.';
-      if(R.tries>=5){localStorage.removeItem('m2e_reset');return m.textContent='Demasiados intentos. Pide un código nuevo.'}
-      if(pw.length<6)return m.textContent='La contraseña necesita al menos 6 caracteres.';
-      if(pw!==$('#r-pw2').value)return m.textContent='Las contraseñas no coinciden.';
-      if(await sha($('#r-code').value.trim())!==R.h){R.tries++;localStorage.setItem('m2e_reset',JSON.stringify(R));return m.textContent='Código incorrecto.'}
-      const U=jget('m2e_users',{}),h=await pbkdf(pw); U[email]={...U[email],salt:h.salt,hash:h.hash};
-      localStorage.setItem('m2e_users',JSON.stringify(U));localStorage.removeItem('m2e_reset');
-      dlg().close();notify('Contraseña cambiada. Ya puedes iniciar sesión.')}}
-  new MutationObserver(()=>{const d=dlg();
-    if(d&&$('#x-go')&&/Iniciar sesión/.test(d.querySelector('h3')?.textContent||'')&&!$('#x-forgot')){
-      const p=document.createElement('p');p.innerHTML='<a href="#" id="x-forgot">¿Olvidaste tu contraseña?</a>';
-      $('#x-msg').after(p);$('#x-forgot').onclick=e=>{e.preventDefault();forgot()}}}).observe(dlg(),{childList:true,subtree:true});
-  sync();
-})();
 </script>
 
 </body>
